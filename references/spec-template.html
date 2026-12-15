@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- 参考模板：可按实际需要增删章节、调整交互和样式。 -->
+<!-- 参考模板：可按需增删章节、调整样式。规格只写需求与设计，不保存实施状态；进度见同目录 progress.md。 -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>规格与计划</title>
+<title>功能名 · 规格</title>
 <style>
   :root {
     --bg: #fafafa;
@@ -12,10 +12,8 @@
     --border: #e5e7eb;
     --text: #111827;
     --text-secondary: #6b7280;
-    --gray: #9ca3af;
     --blue: #2563eb;
-    --green: #16a34a;
-    --red: #dc2626;
+    --amber: #b45309;
   }
   * { box-sizing: border-box; }
   body {
@@ -23,187 +21,141 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
     background: var(--bg);
     color: var(--text);
-    line-height: 1.5;
+    line-height: 1.6;
   }
   .container { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
   h1 { font-size: 24px; font-weight: 600; margin: 0 0 8px; }
   h2 { font-size: 18px; font-weight: 600; margin: 32px 0 12px; }
-  .progress {
-    display: flex; gap: 16px; align-items: center; padding: 12px 16px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-    margin-bottom: 16px; font-size: 14px;
-  }
-  .progress .count { font-weight: 600; }
-  .filters { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
-  .filter-btn, .status-btn {
-    padding: 6px 12px; border: 1px solid var(--border); background: var(--surface);
-    border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--text);
-  }
-  .filter-btn.active, .status-btn.active { font-weight: 600; }
-  .status-btn[data-status="未开始"].active { background: #f3f4f6; color: var(--gray); border-color: var(--gray); }
-  .status-btn[data-status="进行中"].active { background: #eff6ff; color: var(--blue); border-color: var(--blue); }
-  .status-btn[data-status="已完成"].active { background: #f0fdf4; color: var(--green); border-color: var(--green); }
-  .status-btn[data-status="阻塞"].active { background: #fef2f2; color: var(--red); border-color: var(--red); }
+  .meta { font-size: 13px; color: var(--text-secondary); }
+  details { margin: 16px 0; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  summary { cursor: pointer; font-weight: 600; }
   .slice {
     background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
     padding: 16px; margin-bottom: 12px;
   }
-  .slice-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .slice-id { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
-  .slice-title { font-weight: 600; margin: 0 0 8px; }
-  .meta { font-size: 13px; color: var(--text-secondary); margin: 4px 0; }
-  .criteria { list-style: none; padding: 0; margin: 8px 0; }
-  .criteria li { margin: 4px 0; font-size: 14px; }
-  .status-group { display: flex; gap: 6px; }
-  .notes {
-    width: 100%; min-height: 60px; margin-top: 8px; padding: 8px;
-    border: 1px solid var(--border); border-radius: 6px; font-family: inherit; font-size: 14px;
-    resize: vertical;
+  .slice dl { display: grid; grid-template-columns: 88px 1fr; gap: 8px 12px; margin: 0; }
+  .slice dt { font-size: 13px; color: var(--text-secondary); }
+  .slice dd { margin: 0; }
+  .criteria { list-style: none; padding: 0; margin: 0; }
+  .criteria li { margin: 4px 0; font-size: 14px; scroll-margin-top: 16px; border-radius: 4px; }
+  .criteria li:target { background: #eff6ff; }
+  .cid { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-secondary); margin-right: 6px; }
+  .owner {
+    font-size: 12px; border: 1px solid var(--border); border-radius: 4px;
+    padding: 0 5px; margin-left: 6px; color: var(--text-secondary); white-space: nowrap;
   }
-  .prototype-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
+  .owner.manual { color: var(--amber); border-color: currentColor; }
+  .tabs { display: flex; gap: 8px; margin: 12px 0; }
+  .tabs button {
+    padding: 6px 12px; border: 1px solid var(--border); background: var(--surface);
+    border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--text);
+  }
+  .tabs button[aria-pressed="true"] { font-weight: 600; color: var(--blue); border-color: var(--blue); }
   .prototype-view { border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: var(--surface); min-height: 120px; }
-  details { margin: 16px 0; }
-  summary { cursor: pointer; font-weight: 600; }
+  footer { margin-top: 32px; }
+  footer p { margin: 4px 0; }
+  @media (max-width: 600px) { .slice dl { grid-template-columns: 1fr; gap: 2px; } .slice dd { margin-bottom: 8px; } }
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>规格与计划</h1>
-  <div class="progress" id="progress">
-    <span>未开始 <span class="count" data-status="未开始">0</span></span>
-    <span>进行中 <span class="count" data-status="进行中">0</span></span>
-    <span>已完成 <span class="count" data-status="已完成">0</span></span>
-    <span>阻塞 <span class="count" data-status="阻塞">0</span></span>
-    <span>完成率 <span class="count" id="percent">0%</span></span>
-  </div>
-  <div class="filters" id="filters">
-    <button class="filter-btn active" data-filter="全部">全部</button>
-    <button class="filter-btn" data-filter="未开始">未开始</button>
-    <button class="filter-btn" data-filter="进行中">进行中</button>
-    <button class="filter-btn" data-filter="已完成">已完成</button>
-    <button class="filter-btn" data-filter="阻塞">阻塞</button>
-  </div>
+  <header>
+    <h1>功能名 · 规格</h1>
+    <div class="meta">规格修订 1 · YYYY-MM-DD · 实施进度见同目录 progress.md</div>
+  </header>
 
   <details open>
     <summary>概览与目标</summary>
     <p>在此填写要解决的问题、目标用户与成功标准。</p>
   </details>
 
-  <details>
+  <details open>
     <summary>非目标</summary>
-    <p>明确不做什么。</p>
+    <p>明确不做什么。非目标须经用户确认。</p>
   </details>
 
-  <details>
+  <details open>
     <summary>核心流程</summary>
     <p>在此填写完成目标的主要步骤、分支与异常路径。</p>
   </details>
 
-  <details>
+  <details open>
     <summary>设计方案</summary>
-    <div class="prototype-toggle">
-      <button class="filter-btn active" onclick="showPrototype('current')">当前方案</button>
-      <button class="filter-btn" onclick="showPrototype('alt')">备选 / 改动后</button>
+    <div class="tabs" role="group" aria-label="方案对照">
+      <button type="button" data-view="proto-current" aria-pressed="true">当前方案</button>
+      <button type="button" data-view="proto-alt" aria-pressed="false">改动后 / 备选</button>
     </div>
-    <div class="prototype-view" id="proto-current">当前方案的简要说明或静态 mockup。</div>
-    <div class="prototype-view" id="proto-alt" style="display:none;">改动后方案或备选方案的对照版本。</div>
+    <div class="prototype-view" id="proto-current">当前方案的简要说明或可点击 mockup。</div>
+    <div class="prototype-view" id="proto-alt" hidden>改动后方案或备选方案的对照版本。</div>
   </details>
 
-  <details>
+  <details open>
     <summary>关键决策与权衡</summary>
     <p>在此填写已确定的决策、取舍理由，以及未采用的方案。</p>
   </details>
 
   <h2>计划切片</h2>
-  <div id="slices">
-    <!-- 示例切片 -->
-    <div class="slice" data-status="未开始">
-      <div class="slice-header">
-        <span class="slice-id">S1</span>
-        <div class="status-group">
-          <button class="status-btn active" data-status="未开始">未开始</button>
-          <button class="status-btn" data-status="进行中">进行中</button>
-          <button class="status-btn" data-status="已完成">已完成</button>
-          <button class="status-btn" data-status="阻塞">阻塞</button>
-        </div>
-      </div>
-      <div class="slice-title">示例切片标题</div>
-      <div class="meta"><strong>完成后状态：</strong>可以……</div>
-      <div class="meta"><strong>依赖：</strong>无</div>
-      <ul class="criteria">
-        <li><label><input type="checkbox"> 验收标准 1</label></li>
-        <li><label><input type="checkbox"> 验收标准 2</label></li>
-        <li><label><input type="checkbox"> 验收标准 3</label></li>
-      </ul>
-      <textarea class="notes" placeholder="备注"></textarea>
-    </div>
-  </div>
+  <section id="slices">
+    <article class="slice" id="S1">
+      <dl>
+        <dt>ID</dt><dd><strong>S1</strong></dd>
+        <dt>标题</dt><dd>示例切片标题</dd>
+        <dt>完成后状态</dt><dd>可以……</dd>
+        <dt>验收标准</dt>
+        <dd>
+          <ul class="criteria">
+            <li id="S1-1"><span class="cid">S1-1</span>只描述一个可判定的场景<span class="owner">自动化</span></li>
+            <li id="S1-2"><span class="cid">S1-2</span>验收场景 2<span class="owner">自动化</span></li>
+            <li id="S1-3"><span class="cid">S1-3</span>验收场景 3<span class="owner">自动化</span></li>
+          </ul>
+        </dd>
+        <dt>依赖</dt><dd>无</dd>
+        <dt>备注</dt><dd>风险、实现提示或范围说明，可省略。</dd>
+      </dl>
+    </article>
+    <article class="slice" id="S2">
+      <dl>
+        <dt>ID</dt><dd><strong>S2</strong></dd>
+        <dt>标题</dt><dd>真机与体验验收</dd>
+        <dt>完成后状态</dt><dd>已经在真机上确认……</dd>
+        <dt>验收标准</dt>
+        <dd>
+          <ul class="criteria">
+            <li id="S2-1"><span class="cid">S2-1</span>人工验收场景 1<span class="owner manual">人工</span></li>
+            <li id="S2-2"><span class="cid">S2-2</span>人工验收场景 2<span class="owner manual">人工</span></li>
+            <li id="S2-3"><span class="cid">S2-3</span>人工验收场景 3<span class="owner manual">人工</span></li>
+          </ul>
+        </dd>
+        <dt>依赖</dt><dd>S1</dd>
+        <dt>备注</dt><dd>人工项集中在本切片，不与自动化项混放。</dd>
+      </dl>
+    </article>
+  </section>
 
-  <details>
+  <details open>
     <summary>开放问题与风险</summary>
     <p>待确认事项。</p>
   </details>
+
+  <footer class="meta">
+    <p>修订记录：修订 1 · YYYY-MM-DD · 初稿。</p>
+    <p>评审期保持修订 1；定稿后切片或验收项增删、改义时递增修订号，同步 progress.md 顶部的修订号。已发布的验收项 ID 不复用、不重排。</p>
+  </footer>
 </div>
 
 <script>
-const statuses = ["未开始", "进行中", "已完成", "阻塞"];
-
-function updateProgress() {
-  const counts = { "未开始": 0, "进行中": 0, "已完成": 0, "阻塞": 0 };
-  document.querySelectorAll(".slice").forEach(s => {
-    const st = s.dataset.status;
-    if (counts[st] !== undefined) counts[st]++;
-  });
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  statuses.forEach(st => {
-    const el = document.querySelector(`.progress .count[data-status="${st}"]`);
-    if (el) el.textContent = counts[st];
-  });
-  document.getElementById("percent").textContent = total ? Math.round(counts["已完成"] / total * 100) + "%" : "0%";
-}
-
-function setStatus(slice, status) {
-  slice.dataset.status = status;
-  slice.querySelectorAll(".status-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.status === status);
-  });
-  updateProgress();
-}
-
-document.getElementById("slices").addEventListener("click", e => {
-  const btn = e.target.closest(".status-btn");
-  if (!btn) return;
-  const slice = btn.closest(".slice");
-  setStatus(slice, btn.dataset.status);
-});
-
-document.getElementById("slices").addEventListener("change", e => {
-  if (e.target.type !== "checkbox") return;
-  const slice = e.target.closest(".slice");
-  const checks = slice.querySelectorAll(".criteria input[type=checkbox]");
-  const allChecked = Array.from(checks).every(c => c.checked);
-  if (allChecked && checks.length > 0) setStatus(slice, "已完成");
-});
-
-document.getElementById("filters").addEventListener("click", e => {
-  const btn = e.target.closest(".filter-btn");
-  if (!btn) return;
-  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  const filter = btn.dataset.filter;
-  document.querySelectorAll(".slice").forEach(s => {
-    s.style.display = (filter === "全部" || s.dataset.status === filter) ? "" : "none";
+document.querySelectorAll(".tabs").forEach(tabs => {
+  tabs.addEventListener("click", e => {
+    const btn = e.target.closest("button[data-view]");
+    if (!btn || !document.getElementById(btn.dataset.view)) return;
+    tabs.querySelectorAll("button[data-view]").forEach(b => {
+      const on = b === btn;
+      const panel = document.getElementById(b.dataset.view);
+      b.setAttribute("aria-pressed", String(on));
+      if (panel) panel.hidden = !on;
+    });
   });
 });
-
-function showPrototype(which) {
-  document.getElementById("proto-current").style.display = which === "current" ? "" : "none";
-  document.getElementById("proto-alt").style.display = which === "alt" ? "" : "none";
-  document.querySelectorAll(".prototype-toggle .filter-btn").forEach(b => b.classList.remove("active"));
-  event.target.classList.add("active");
-}
-
-updateProgress();
 </script>
 </body>
 </html>
