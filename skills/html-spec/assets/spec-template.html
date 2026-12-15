@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>筛选项排序 · 需求规格示例</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: auto; max-width: 52rem; padding: 2rem 5%; color: #172335; background: #f8fafc; font: 1rem/1.75 system-ui, sans-serif; }
+    h1, h2, h3 { line-height: 1.4; margin-bottom: .5rem; }
+    h1 { font-size: 1.65rem; }
+    h2 { font-size: 1.2rem; margin-top: 2rem; }
+    h3, button { font-size: 1rem; }
+    nav, .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+    a { color: #1556a3; text-underline-offset: .2em; }
+    article, details, figure { background: white; border: 1px solid #d6dfe9; padding: 1rem; margin: .8rem 0; border-radius: .6rem; }
+    article h3 { margin-top: 0; }
+    article p, details p { margin-bottom: 0; }
+    summary, button { cursor: pointer; }
+    button { color: #173754; background: #edf4ff; border: 1px solid #adbed4; border-radius: .4rem; padding: .5rem .8rem; }
+    footer, .meta { color: #475569; font-size: .9rem; }
+    :target { outline: 2px solid #2362b1; outline-offset: .25rem; }
+    [id] { scroll-margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="meta">需求规格示例 · 修订 1 · 草稿 · YYYY-MM-DD</p>
+    <h1>调整会话筛选项的顺序</h1>
+    <p>客服希望把常用筛选项放到最前面，下次进入会话列表时仍能按保存的顺序查看。</p>
+    <nav aria-label="规格目录">
+      <a href="#requirements">功能需求</a>
+      <a href="#prototype">交互原型</a>
+      <a href="#acceptance">验收标准</a>
+      <a href="#decisions">决策与依据</a>
+    </nav>
+  </header>
+  <main>
+    <details open>
+      <summary>现状与范围</summary>
+      <p>示例假设当前筛选项的顺序固定。本次只讨论同一账号在本机调整筛选项顺序的行为。跨设备同步是否纳入本次范围，仍需确认。</p>
+    </details>
+    <h2 id="requirements">功能需求</h2>
+    <article id="R1">
+      <h3>R1　调整并保存顺序</h3>
+      <p>客服可将选中的筛选项置顶，预览新顺序。保存成功后，再次进入列表时沿用新顺序。</p>
+    </article>
+    <article id="R2">
+      <h3>R2　服务端明确拒绝保存后恢复顺序</h3>
+      <p>服务端明确拒绝保存时，列表恢复到上次保存的顺序，并提示用户保存失败。</p>
+    </article>
+
+    <h2 id="prototype">交互原型</h2>
+    <figure>
+      <figcaption>试着把「未读」置顶，再分别模拟保存成功和明确拒绝。刷新页面可重置示例。</figcaption>
+      <p>原顺序　全部 → 待回复 → 未读</p>
+      <p aria-live="polite" id="preview">当前顺序　全部 → 待回复 → 未读</p>
+      <div class="actions">
+        <button type="button" id="move">将「未读」置顶</button>
+        <button type="button" id="save" disabled>模拟保存成功</button>
+        <button type="button" id="reject" disabled>模拟明确拒绝</button>
+      </div>
+    </figure>
+    <h2 id="acceptance">验收标准</h2>
+    <ul>
+      <li id="AC1">AC1 · <a href="#R1">R1</a>　选择任一不在首位的筛选项并置顶，列表立即将它移到首位。</li>
+      <li id="AC2">AC2 · <a href="#R1">R1</a>　保存成功后，同一账号在本机重新进入列表，筛选项顺序与保存时一致。</li>
+      <li id="AC3">AC3 · <a href="#R2">R2</a>　服务端明确拒绝保存时，列表恢复到上次保存的顺序。</li>
+      <li id="AC4">AC4 · <a href="#R2">R2</a>　服务端明确拒绝保存时，页面提示「保存失败」。</li>
+    </ul>
+    <h2 id="decisions">决策与依据</h2>
+    <p>模板采用的做法是：服务端明确拒绝保存时恢复原顺序，以免用户误以为调整已生效。实际项目需由用户确认，并核实接口能否区分明确拒绝和请求超时。</p>
+    <details open>
+      <summary>待确认事项</summary>
+      <p>请求超时时，无法确定服务端是否已保存新顺序。此时如何显示列表会影响 R2 的适用范围。</p>
+    </details>
+  </main>
+  <footer>修订 1 · YYYY-MM-DD · 草稿，待确认范围及失败处理规则。</footer>
+  <script>
+    const preview = document.querySelector('#preview');
+    const move = document.querySelector('#move');
+    const save = document.querySelector('#save');
+    const reject = document.querySelector('#reject');
+    const original = preview.textContent;
+    const reordered = '当前顺序　未读 → 全部 → 待回复';
+    function showOrder(message, editing, saved) {
+      preview.textContent = message;
+      move.disabled = editing || saved;
+      save.disabled = reject.disabled = !editing;
+    }
+    move.addEventListener('click', () => showOrder(reordered, true, false));
+    save.addEventListener('click', () => showOrder(`${reordered}（已保存）`, false, true));
+    reject.addEventListener('click', () => showOrder(`${original}（保存失败）`, false, false));
+  </script>
+</body>
+</html>

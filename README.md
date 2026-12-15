@@ -1,61 +1,42 @@
 # html-spec
 
-手动触发的规划 skill。通过深度访谈生成自包含的中文 HTML 规格（需求、设计方案、计划切片），并配一份 `progress.md` 记录实施进度与验收证据。
+这个仓库提供两个可独立使用的 skill：先用 `html-spec` 和用户一起明确需求，再开一个会话，用 `spec-implement` 按已确认的规格开发和验收，接手的人无需翻阅访谈记录。
 
-## 功能
+## 安装
 
-- 深度访谈澄清需求（grilling）：决策尽量自查解决，能从现有代码和资料中查清的不询问用户
-- 生成详细规格、设计方案和计划切片，设计方案可附可点击原型，对照当前方案与改动后方案（或备选方案）
-- 切片格式：ID / 标题 / 完成后状态 / 验收标准 / 依赖 / 备注
-- 验收项（即切片里的验收标准）一条一个场景，带固定 ID（如 `S4-3`）和执行方（自动化 / 人工）
-- `progress.md` 记录切片状态、验收项勾选和证据，随代码一起提交
-- 改义（判定条件、验收范围或方向发生变化）时递增规格修订号，评审期保持修订 1
-- 模板只作参考，章节和样式可按需调整
-- Linear 风格的简洁朴素样式，亮色主题、高对比
+按需安装其中一个：`npx skills add calvingit/html-spec --skill html-spec` 或 `npx skills add calvingit/html-spec --skill spec-implement`；两个都要时省略 `--skill`，按提示选择。已在本地克隆仓库时，把 `skills/` 下需要的子目录复制到本地 skills 目录也可以。
 
-## 使用
+旧版若通过符号链接指向仓库根目录，请将链接目标改为 `skills/html-spec/`。新版的两个入口分别位于 `skills/html-spec/SKILL.md` 和 `skills/spec-implement/SKILL.md`。
 
-```bash
-npx skills add calvingit/html-spec
-```
+## 会话一 · 明确需求
 
-或手动将 `SKILL.md` 和 `references/` 复制到本地 skills 目录。
+> $html-spec 客服希望把常用的会话筛选项放在最前面。先看看现在的排序规则，再和我确认保存失败时怎么办。
 
-调用：`/html-spec`
+`html-spec` 会调查现状，和用户讨论影响结果的选择。交互难以用文字说清时，可以在规格草稿里放一个可操作的原型，请用户试用。用户确认后，将规格标为「已确认」并给出路径和修订号。
 
-## 常规用法
+这个会话只维护 `spec.html`，该文件可离线打开，包含需求、业务约束和验收标准。每条需求（如 `R1`）和每条验收项（如 `AC1`）都有独立编号，验收项链接到对应需求。
 
-分两个会话，各承担一半：
+## 会话二 · 按规格实施
 
-1. **规划会话**：用 `/html-spec` 深度访谈理清需求，产出 `spec.html`（含设计方案与对照原型）。
-2. **实施会话**：读 `spec.html` 按切片执行任务，边做边写 `progress.md`，记录切片状态、验收项勾选和证据。
+> $spec-implement 请按 docs/tasks/conversation-sort/spec.html 实施，完成后逐项核对验收结果。
 
-这样规划只做一次、实施可以多轮：规格保持静态当依据，进度独立可 grep、可 diff，换会话或上下文压缩后读 `progress.md` 即可接续。
+`spec-implement` 会先核对规格和代码，制定技术方案，再把工作拆成可独立验证的任务，每个任务称为一个切片。切片用 `S1` 等编号，直接引用验收项。重新拆分切片时，验收编号保持不变。
 
-## 目录结构
+| 文件 | 内容 | 何时更新 |
+| --- | --- | --- |
+| `spec.html` | 需求、业务约束、验收标准和决策依据 | 用户确认或修订需求时 |
+| `design.md` | 技术方案、切片和依赖 | 制定或调整方案时 |
+| `progress.md` | 开发进度和逐项验收证据 | 实施、验证或复查时 |
 
-```
-html-spec/
-├── SKILL.md
-└── references/
-    ├── spec-template.html
-    └── progress-template.md
-```
+简单变更可以把计划写入 `progress.md`，省去 `design.md`。已有 Markdown 等格式的规格也能直接使用，只需明确版本、范围和验收依据。
 
-## 产出
+## 换会话继续
 
-两个文件放在同一目录，建议 `docs/tasks/<日期>-<主题>/`：
+> $spec-implement 继续 docs/tasks/conversation-sort/，先核对规格变更和已有证据。
 
-- `spec.html`：需求与设计，静态，评审后很少改
-- `progress.md`：实施进度与证据，由实施 agent 维护
+如果新规格改变了验收条件，先检查旧证据是否仍然有效。代码已经完成、真机体验尚未确认时，进度中应保留未勾选的验收项。
 
-## 设计原则
-
-- 将 cstack 的 grilling → to-spec → design solution → plan slices 整合为一条流程
-- 规格和进度分开：规格评审后很少改，进度每个切片都要改。规格保持静态，进度用纯文本，换会话或上下文压缩后读一遍即可接续
-- 进度以证据为准：每条勾选都要有测试名、命令结果或人工验收记录，部分覆盖不算通过
-- 优先保证正确性和可验证性，避免一次性定稿（one-shot）
-- 不依赖本地服务器，直接用浏览器或 agent 的 Browser 工具审阅
+仓库内的[需求规格模板](skills/html-spec/assets/spec-template.html)、[技术方案模板](skills/spec-implement/assets/design-template.md)和[实施进度模板](skills/spec-implement/assets/progress-template.md)出自同一个排序示例。模板中的相对链接假设使用时三个文件位于同一目录；换成其他规格时，按实际文件名和章节位置调整链接。
 
 ## License
 
