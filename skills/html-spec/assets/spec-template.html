@@ -37,8 +37,9 @@
   </header>
   <main>
     <details open>
-      <summary>现状与范围</summary>
-      <p>示例假设当前筛选项的顺序固定。本次只讨论同一账号在本机调整筛选项顺序的行为。跨设备同步是否纳入本次范围，仍需确认。</p>
+      <summary>现状与依据</summary>
+      <p>当前筛选项按固定顺序显示，用户无法调整（代码推断，未实际复现）。依据：筛选栏的默认顺序列表，示例中省略具体位置。</p>
+      <p>本次只讨论同一账号在本机调整筛选项顺序的行为。跨设备同步是否纳入本次范围，仍需确认。</p>
     </details>
     <h2 id="requirements">功能需求</h2>
     <article id="R1">
@@ -73,6 +74,10 @@
     <details open>
       <summary>待确认事项</summary>
       <p>请求超时时，无法确定服务端是否已保存新顺序。此时如何显示列表会影响 R2 的适用范围。</p>
+    </details>
+    <details>
+      <summary>修订记录</summary>
+      <p>修订 1 · YYYY-MM-DD · 初版草稿。定稿后开启新修订时，在此写明修订号、日期、变更原因、受影响的编号及原有条件。</p>
     </details>
   </main>
   <footer>修订 1 · YYYY-MM-DD · 草稿，待确认范围及失败处理规则。</footer>
