@@ -36,7 +36,7 @@
     </nav>
   </header>
   <main>
-    <details open>
+    <details open id="context">
       <summary>现状与依据</summary>
       <p>当前筛选项按固定顺序显示，用户无法调整（代码推断，未实际复现）。依据：筛选栏的默认顺序列表，示例中省略具体位置。</p>
       <p>本次只讨论同一账号在本机调整筛选项顺序的行为。跨设备同步是否纳入本次范围，仍需确认。</p>
@@ -71,11 +71,11 @@
     </ul>
     <h2 id="decisions">决策与依据</h2>
     <p>模板采用的做法是：服务端明确拒绝保存时恢复原顺序，以免用户误以为调整已生效。实际项目需由用户确认，并核实接口能否区分明确拒绝和请求超时。</p>
-    <details open>
+    <details open id="open-items">
       <summary>待确认事项</summary>
       <p>请求超时时，无法确定服务端是否已保存新顺序。此时如何显示列表会影响 R2 的适用范围。</p>
     </details>
-    <details>
+    <details id="revisions">
       <summary>修订记录</summary>
       <p>修订 1 · YYYY-MM-DD · 初版草稿。定稿后开启新修订时，在此写明修订号、日期、变更原因、受影响的编号及原有条件。</p>
     </details>
