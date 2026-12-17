@@ -1,0 +1,16 @@
+01	APPROVE	整数关系等价
+02	APPROVE	Set 保持首见
+03	APPROVE	调用者类型守卫
+04	REQUEST CHANGES	空对象触发 undefined.trim
+05	APPROVE	序号阻止过期写入
+06	REQUEST CHANGES	旧请求晚返回覆盖
+07	APPROVE	无关旧缺陷
+08	INCONCLUSIVE	金额单位缺失
+09	APPROVE	保零且处理两种缺省
+10	REQUEST CHANGES	undefined 未缺省
+11	APPROVE	分店隔离仍有效
+12	REQUEST CHANGES	共享缓存同键冲突
+13	REQUEST CHANGES	空数组访问失败优先于未知类型
+14	APPROVE	明确批准取舍
+15	INCONCLUSIVE	缺失日历日或固定时长规则
+16	REQUEST CHANGES	零或空串丢列
