@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | 默认 | 无 | [TSV](default.tsv) | [报告](default.md) |
 | 清单 | [普通清单](checklist.md) | [TSV](checklist.tsv) | [报告](checklist-result.md) |
-| Skill | [SKILL.md](../SKILL.md)，按需读取 references | [TSV](skill.tsv) | [报告](skill.md) |
+| Skill | [SKILL.md](../skills/code-review/SKILL.md)，按需读取 references | [TSV](skill.tsv) | [报告](skill.md) |
 
 ## 短题
 

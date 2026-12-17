@@ -1,0 +1,8 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+const [input,output]=process.argv.slice(2);if(!input||!output)throw Error('Usage: node render.mjs report.json review.html');
+const r=JSON.parse(readFileSync(input,'utf8'));const fail=m=>{throw Error(m)};const str=(o,k)=>{if(typeof o[k]!=='string'||!o[k].trim())fail('Invalid '+k)};
+for(const k of ['repository','title','baseSha','headSha','summary','scope','verdict'])str(r,k);if(r.schemaVersion!==1||!['APPROVE','REQUEST CHANGES','INCONCLUSIVE'].includes(r.verdict)||![r.baseSha,r.headSha].every(s=>/^[a-f0-9]{40}$/.test(s)))fail('Invalid report version, SHA or verdict');
+for(const [key,fields] of Object.entries({changes:['title','before','after','risk'],tour:['title','location','explanation'],evidence:['title','type','status','details'],findings:['id','title','severity','location','impact','evidence','counterevidence']})){if(!Array.isArray(r[key]))fail('Missing '+key);for(const item of r[key])for(const field of fields)str(item,field)}
+if(new Set(r.findings.map(f=>f.id)).size!==r.findings.length||r.findings.some(f=>!/^[A-Za-z0-9_-]+$/.test(f.id)||typeof f.blocking!=='boolean'||!['critical','high','medium','low'].includes(f.severity)))fail('Invalid finding');
+if(r.evidence.some(e=>typeof e.required!=='boolean'||!['PASS','FAIL','NOT RUN','INCONCLUSIVE'].includes(e.status)))fail('Invalid evidence');if(r.verdict==='APPROVE'&&(r.findings.some(f=>f.blocking)||r.evidence.some(e=>e.required&&e.status!=='PASS')))fail('Inconsistent approval');
+const template=readFileSync(new URL('./template.html',import.meta.url),'utf8');writeFileSync(output,template.replace('__REVIEW_DATA__',()=>JSON.stringify(r).replaceAll('<','\\u003c')));

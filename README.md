@@ -1,20 +1,21 @@
 # Code Review
 
-独立的只读代码审查 Skill。给它变更范围和预期行为，它会核对可达的错误路径，检查反证，并给出一次审查结论。支持初审、修复后复审和明确要求的全新审查。
+两项独立的 Agent Skills：只读代码审查，以及面向人类的交互式审查产物。
 
-[核心指令](SKILL.md) · [设计原理](DESIGN.md) · [云端评测](evals/README.md) · [案例](evals/cases.md)
+| Skill | 职责 |
+| --- | --- |
+| [code-review](skills/code-review/SKILL.md) | 基于证据发现和裁决缺陷，给出一次有界审查结论 |
+| [interactive-review](skills/interactive-review/SKILL.md) | 将审查、行为差异与验证证据组织成交互式 HTML，由人类裁决 |
 
-## 使用
+[设计原理](DESIGN.md) · [原有云端评测](evals/README.md) · [案例](evals/cases.md) · [交互式审查使用说明](skills/interactive-review/README.md)
 
-把本仓库克隆到独立目录。只需将 SKILL.md 和 references 放进运行环境的 code-review 技能目录。也可以让能读取本地文件的 Agent 直接按 SKILL.md 审查。运行时不需要评测脚本、网络服务或其他 Skill。
+## 安装与使用
 
-示例请求
+将 skills 下所需的整个技能目录复制到 Agent Runtime 的技能目录，或明确指示 Agent 读取对应 SKILL.md。原根目录 SKILL.md 已迁移；现有安装需更新路径。code-review 不依赖交互式技能、网络服务或评测脚本。
 
 > 使用 code-review 审查当前分支相对 main 的变更。重点看支付回调重试能否重复入账。只审查，不修改。
 
-> 复审上次的 F1 和 F3。对比旧提交和当前提交，确认原失败路径及修复影响。上次结论附后。
-
-> 从原需求重新独立审查这份变更，形成判断后再与旧结论比对。
+> 复审上次的 F1 和 F3。对比旧提交和当前提交，确认原失败路径及修复影响。
 
 | 结论 | 条件 |
 | --- | --- |
@@ -22,4 +23,12 @@
 | INCONCLUSIVE | 没有确认的阻塞项，但缺失信息足以改变决定 |
 | APPROVE | 没有上述障碍，允许保留非阻塞意见 |
 
-结论仅覆盖已审查的范围。合并权限、修复预算和发布验收由调用方管理。仓库不自动执行被审项目的命令。
+结论仅覆盖已审查范围，不授予合并或发布权限。
+
+## 交互式报告
+
+```sh
+node skills/interactive-review/render.mjs skills/interactive-review/example.json review.html
+```
+
+在浏览器打开 review.html。示例为虚构的消息重试变更；人类可以查看行为差异、证据和 Finding，生成独立反馈 JSON。不会自动提交 GitHub review 或修改代码。
