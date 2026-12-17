@@ -1,0 +1,11 @@
+import {readReport} from './render.mjs';
+import {writeFileSync} from 'node:fs';
+const [oldPath,newPath,out]=process.argv.slice(2);
+if(!oldPath||!newPath||!out)throw Error('Usage: node compare.mjs previous.json current.json with-history.json');
+const a=readReport(oldPath),b=readReport(newPath);
+if(a.reportId===b.reportId||a.repository!==b.repository||a.baseSha!==b.baseSha||!!a.demo!==!!b.demo||a.scope!==b.scope)throw Error('Reports must be distinct and share repository, baseline, scope and demo status');
+const old=new Map(a.findings.map(f=>[f.id,f])),current=new Map(b.findings.map(f=>[f.id,f]));
+const fields=['title','severity','blocking','location','impact','evidence','counterevidence','source'];
+const changes=[...new Set([...old.keys(),...current.keys()])].map(id=>{const x=old.get(id),y=current.get(id);return {id,title:(y??x).title,status:!x?'new':!y?'not_reported':fields.some(k=>JSON.stringify(x[k])!==JSON.stringify(y[k]))?'changed':'unchanged'}});
+const rounds=[...(a.history?.rounds??[]),{headSha:a.headSha,reportId:a.reportId,verdict:a.verdict,blockers:a.findings.filter(f=>f.blocking).length,required:a.evidence.filter(e=>e.required).length,passed:a.evidence.filter(e=>e.required&&e.status==='PASS').length}].slice(-20);
+const {reportId,...data}=b;writeFileSync(out,JSON.stringify({...data,history:{rounds,changes}},null,2)+'\n');

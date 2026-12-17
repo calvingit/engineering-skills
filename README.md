@@ -31,4 +31,4 @@
 node skills/interactive-review/render.mjs skills/interactive-review/example.json review.html
 ```
 
-在浏览器打开 review.html。示例为虚构的消息重试变更；人类可以查看行为差异、证据和 Finding，生成独立反馈 JSON。不会自动提交 GitHub review 或修改代码。
+在浏览器打开 review.html。示例为虚构的消息重试变更；人类可以查看行为差异、架构依赖图、交互式状态机、证据和 Finding，生成独立反馈 JSON。新版支持截图对比、提交固定的源码链接、历史报告比较和绑定报告指纹的反馈恢复。GitHub PR Artifacts 发布脚本需要经授权的 GitHub CLI；尚未进行真实平台验证。不会自动提交 GitHub review 或修改代码。详见 [Interactive Review 使用说明](skills/interactive-review/README.md)。

@@ -1,1 +1,176 @@
-{"schemaVersion":1,"demo":true,"repository":"example/im-client","title":"Make message retries idempotent","baseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","headSha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","verdict":"REQUEST CHANGES","summary":"Optimistically insert messages and retry failed requests without blocking the composer.","scope":"Message delivery, retry and reconciliation; illustrative sample only.","changes":[{"title":"Message lifecycle","before":"Send → wait for response → append message","after":"Insert pending → send asynchronously → reconcile or retry","risk":"A retry must preserve the client message identity."}],"tour":[{"title":"Inspect retry identity","location":"lib/messages/repository.dart:42–57","explanation":"Check whether retry uses the original client ID instead of generating another one."}],"evidence":[{"title":"Retry after timeout","type":"Illustrative test specification","status":"NOT RUN","required":true,"details":"Simulate a server commit followed by a lost response. Assert exactly one remote message."},{"title":"Rendering pending message","type":"Illustrative widget test","status":"NOT RUN","required":false,"details":"Check that the pending message appears immediately."}],"findings":[{"id":"F-001","title":"Retry can duplicate delivery","severity":"high","blocking":true,"location":"lib/messages/repository.dart:49","impact":"A lost acknowledgement followed by retry may create two messages.","evidence":"Illustrative failure path: server commits A; client times out; retry generates B.","counterevidence":"A stable idempotency key or server deduplication would invalidate this finding."},{"id":"F-002","title":"Pending status may be unclear","severity":"low","blocking":false,"location":"lib/messages/tile.dart:18","impact":"The pending label may be difficult to distinguish from sent status.","evidence":"Illustrative design concern; not a measured accessibility result.","counterevidence":"Verify actual contrast and status semantics before making changes."}]}
+{
+  "schemaVersion": 2,
+  "demo": true,
+  "repository": "example/im-client",
+  "title": "Make message retries idempotent",
+  "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "verdict": "REQUEST CHANGES",
+  "summary": "Optimistically insert messages and retry failed requests without blocking the composer.",
+  "scope": "Message delivery, retry and reconciliation; illustrative sample only.",
+  "changes": [
+    {
+      "title": "Message lifecycle",
+      "before": "Send → wait for response → append message",
+      "after": "Insert pending → send asynchronously → reconcile or retry",
+      "risk": "A retry must preserve the client message identity."
+    }
+  ],
+  "tour": [
+    {
+      "title": "Inspect retry identity",
+      "location": "lib/messages/repository.dart:42–57",
+      "explanation": "Check whether retry uses the original client ID instead of generating another one.",
+      "source": {
+        "path": "lib/messages/repository.dart",
+        "start": 42,
+        "end": 57,
+        "revision": "head"
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Retry after timeout",
+      "type": "Illustrative test specification",
+      "status": "NOT RUN",
+      "required": true,
+      "details": "Simulate a server commit followed by a lost response. Assert exactly one remote message."
+    },
+    {
+      "title": "Rendering pending message",
+      "type": "Illustrative widget test",
+      "status": "NOT RUN",
+      "required": false,
+      "details": "Check that the pending message appears immediately."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Retry can duplicate delivery",
+      "severity": "high",
+      "blocking": true,
+      "location": "lib/messages/repository.dart:49",
+      "impact": "A lost acknowledgement followed by retry may create two messages.",
+      "evidence": "Illustrative failure path: server commits A; client times out; retry generates B.",
+      "counterevidence": "A stable idempotency key or server deduplication would invalidate this finding.",
+      "source": {
+        "path": "lib/messages/repository.dart",
+        "start": 49,
+        "revision": "head"
+      }
+    },
+    {
+      "id": "F-002",
+      "title": "Pending status missing accessible label",
+      "severity": "low",
+      "blocking": false,
+      "location": "lib/messages/tile.dart:18",
+      "impact": "Illustrative UI fixture omits an accessible status label.",
+      "evidence": "Synthetic counterexample: assistive technology reads message text but not delivery status.",
+      "counterevidence": "A platform accessibility label would invalidate this claim."
+    }
+  ],
+  "architecture": {
+    "nodes": [
+      {
+        "id": "composer",
+        "title": "Composer",
+        "detail": "Queues a local pending message.",
+        "layer": 0
+      },
+      {
+        "id": "repository",
+        "title": "Message repository",
+        "detail": "Sends and reconciles messages; owns client IDs.",
+        "layer": 1
+      },
+      {
+        "id": "server",
+        "title": "IM service",
+        "detail": "Receives requests and deduplicates stable keys if supported.",
+        "layer": 2
+      },
+      {
+        "id": "store",
+        "title": "Local store",
+        "detail": "Stores pending and reconciled message status.",
+        "layer": 2
+      }
+    ],
+    "edges": [
+      {
+        "from": "composer",
+        "to": "repository",
+        "label": "enqueue",
+        "change": "added"
+      },
+      {
+        "from": "repository",
+        "to": "server",
+        "label": "send / retry",
+        "change": "unchanged"
+      },
+      {
+        "from": "repository",
+        "to": "store",
+        "label": "optimistic update",
+        "change": "added"
+      },
+      {
+        "from": "composer",
+        "to": "server",
+        "label": "direct send",
+        "change": "removed"
+      }
+    ]
+  },
+  "simulation": {
+    "initial": "idle",
+    "states": [
+      {
+        "id": "idle",
+        "label": "Idle"
+      },
+      {
+        "id": "sending",
+        "label": "Sending"
+      },
+      {
+        "id": "failed",
+        "label": "Failed"
+      },
+      {
+        "id": "sent",
+        "label": "Sent"
+      }
+    ],
+    "transitions": [
+      {
+        "from": "idle",
+        "event": "Send",
+        "to": "sending",
+        "explanation": "Insert pending and assign a stable client ID."
+      },
+      {
+        "from": "sending",
+        "event": "Timeout",
+        "to": "failed",
+        "explanation": "Server may have committed even if acknowledgement is lost."
+      },
+      {
+        "from": "failed",
+        "event": "Retry",
+        "to": "sending",
+        "explanation": "Expected model: reuse the same client ID."
+      },
+      {
+        "from": "sending",
+        "event": "Acknowledge",
+        "to": "sent",
+        "explanation": "Reconcile the existing message."
+      }
+    ]
+  }
+}
