@@ -7,13 +7,43 @@
 
 ## 安装
 
+### 作为插件安装
+
+仓库根目录就是插件目录，同时带 `.claude-plugin/marketplace.json`，可作为一个只含 `html-spec` 的市场注册。
+
+Claude Code：
+
+```text
+/plugin marketplace add calvingit/html-spec
+/plugin install html-spec@html-spec
+```
+
+Codex：
+
+```bash
+codex plugin marketplace add calvingit/html-spec
+codex plugin add html-spec@html-spec
+```
+
+Devin CLI：
+
+```bash
+devin plugins install calvingit/html-spec
+```
+
+安装后两个 Skill 都带上：`html-spec` 和 `spec-implement`。
+
+### 用 skills CLI 安装
+
 ```sh
 npx skills add calvingit/html-spec                         # 按提示选择
 npx skills add calvingit/html-spec --skill html-spec       # 只装其中一个
 npx skills add calvingit/html-spec --skill spec-implement
 ```
 
-也可以把 `skills/` 下需要的子目录复制或链接到本地 skills 目录。旧版链接到仓库根目录的，请改为链接 `skills/html-spec/`。
+### 手动安装
+
+把 `skills/` 下需要的子目录复制或链接到本地 skills 目录。旧版链接到仓库根目录的，请改为链接 `skills/html-spec/`。
 
 ## 使用
 
@@ -40,6 +70,7 @@ $spec-implement 继续 docs/tasks/conversation-sort/，先核对规格变更和�
 
 ## 仓库内容
 
+- 插件清单：根目录的 `plugin.json` 与 `.claude-plugin/marketplace.json`；另有 Codex（`.codex-plugin/plugin.json`）、Cursor（`.cursor-plugin/plugin.json`）、Devin CLI（`.devin-plugin/plugin.json`）、GitHub Copilot（`.github/plugin/plugin.json`）、Grok Build（`.grok-plugin/plugin.json`）、Gemini CLI（`gemini-extension.json`）、Kimi Code（`kimi.plugin.json`）清单，均指向 `skills/`。
 - 模板：[需求规格](skills/html-spec/assets/spec-template.html)、[技术方案](skills/spec-implement/assets/design-template.md)、[实施进度](skills/spec-implement/assets/progress-template.md)。三者出自同一个排序示例，相对链接假设它们在同一目录。
 - [`extract-spec.mjs`](skills/spec-implement/scripts/extract-spec.mjs)：从 HTML 规格提取需求和验收项，检查编号、链接和截取范围；其他章节用 `--section <id>` 按需读取。需要 Node，无其他依赖。
 

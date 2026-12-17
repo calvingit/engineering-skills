@@ -1,0 +1,17 @@
+{
+  "name": "html-spec",
+  "owner": {
+    "name": "calvingit"
+  },
+  "metadata": {
+    "description": "需求规格与按规格实施的 Skills 市场。"
+  },
+  "plugins": [
+    {
+      "name": "html-spec",
+      "source": "./",
+      "version": "1.0.0",
+      "description": "把需求澄清与按规格实施分到两个 Skill（html-spec、spec-implement）：产出可离线评审、带 R#/AC# 编号的 HTML 需求规格，并按已确认规格拆片实施、逐条记录验收证据。"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "html-spec",
+  "displayName": "HTML Spec",
+  "version": "1.0.0",
+  "description": "把需求澄清与按规格实施分到两个 Skill（html-spec、spec-implement）：产出可离线评审、带 R#/AC# 编号的 HTML 需求规格，并按已确认规格拆片实施、逐条记录验收证据。",
+  "author": {
+    "name": "calvingit"
+  },
+  "homepage": "https://github.com/calvingit/html-spec",
+  "repository": "https://github.com/calvingit/html-spec",
+  "keywords": [
+    "skills",
+    "requirements",
+    "specification",
+    "acceptance-criteria",
+    "html",
+    "workflow",
+    "agent"
+  ],
+  "license": "MIT"
+}

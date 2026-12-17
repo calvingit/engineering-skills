@@ -1,0 +1,25 @@
+{
+  "name": "html-spec",
+  "interface": {
+    "displayName": "HTML Spec 插件",
+    "shortDescription": "需求规格与按规格实施的 Skills"
+  },
+  "plugins": [
+    {
+      "name": "html-spec",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "interface": {
+        "displayName": "HTML Spec"
+      },
+      "version": "1.0.0"
+    }
+  ]
+}
