@@ -1,34 +1,27 @@
 # Code Review
 
-两项独立的 Agent Skills：只读代码审查，以及面向人类的交互式审查产物。
+用 [code-review](skills/code-review/SKILL.md) 审查代码，默认输出 Markdown，必要时配 Mermaid 图。需要逐步查看状态变化、对比界面或记录反馈时，用 [interactive-review](skills/interactive-review/SKILL.md) 把同一次审查转成交互式 HTML。
 
-| Skill | 职责 |
-| --- | --- |
-| [code-review](skills/code-review/SKILL.md) | 基于证据发现和裁决缺陷，给出一次有界审查结论 |
-| [interactive-review](skills/interactive-review/SKILL.md) | 将审查、行为差异与验证证据组织成交互式 HTML，由人类裁决 |
+## 安装
 
-[设计原理](DESIGN.md) · [原有云端评测](evals/README.md) · [案例](evals/cases.md) · [交互式审查使用说明](skills/interactive-review/README.md)
+将 `skills/code-review/` 整个目录复制到 Agent 的技能目录。需要交互式报告时，再复制 `skills/interactive-review/`，并准备 Node.js 22+。本地渲染无需安装 npm 依赖。
 
-## 安装与使用
+也可以直接让 Agent 读取仓库中对应的 `SKILL.md`。旧版从仓库根目录安装的用户请改用 `skills/` 下的路径。
 
-将 skills 下所需的整个技能目录复制到 Agent Runtime 的技能目录，或明确指示 Agent 读取对应 SKILL.md。原根目录 SKILL.md 已迁移；现有安装需更新路径。code-review 不依赖交互式技能、网络服务或评测脚本。
+## 使用
 
-> 使用 code-review 审查当前分支相对 main 的变更。重点看支付回调重试能否重复入账。只审查，不修改。
+> 用 code-review 审查当前分支相对 main 的变更。重点看支付回调重试能否重复入账。用 Markdown 报告，必要时用 Mermaid 时序图说明。
 
 > 复审上次的 F1 和 F3。对比旧提交和当前提交，确认原失败路径及修复影响。
 
-| 结论 | 条件 |
-| --- | --- |
-| REQUEST CHANGES | 至少一个已确认的阻塞项 |
-| INCONCLUSIVE | 没有确认的阻塞项，但缺失信息足以改变决定 |
-| APPROVE | 没有上述障碍，允许保留非阻塞意见 |
+> 用 interactive-review 展示刚才的审查结果。用流程图说明重试分支，用时序图解释回执丢失，再展示已有的界面截图对比。
 
-结论仅覆盖已审查范围，不授予合并或发布权限。
+未提交的改动可直接用 Markdown 审查。生成真实 HTML 报告需要基线和目标提交的完整 SHA。
 
-## 交互式报告
+在仓库根目录运行以下命令，浏览器会打开虚构的消息重试示例。点击 **发送反馈（Send feedback）** 后，本机服务保存反馈并退出。按 Ctrl+C 可取消等待。
 
 ```sh
-node skills/interactive-review/render.mjs skills/interactive-review/example.json review.html
+node skills/interactive-review/scripts/serve.mjs skills/interactive-review/example.json review-feedback.json
 ```
 
-在浏览器打开 review.html。示例为虚构的消息重试变更；人类可以查看行为差异、架构依赖图、交互式状态机、证据和 Finding，生成独立反馈 JSON。新版支持截图对比、提交固定的源码链接、历史报告比较和绑定报告指纹的反馈恢复。GitHub PR Artifacts 发布脚本需要经授权的 GitHub CLI；尚未进行真实平台验证。不会自动提交 GitHub review 或修改代码。详见 [Interactive Review 使用说明](skills/interactive-review/README.md)。
+[两个 Skill 的设计与报告格式](DESIGN.md)
