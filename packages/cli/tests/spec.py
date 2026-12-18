@@ -7,7 +7,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     folder = pathlib.Path(directory)
     source = folder/'task.html'
     offline = folder/'offline.html'
-    html = (root/'skills/html-spec/assets/spec-template.html').read_text()
+    html = (root/'skills/to-html-spec/assets/spec-template.html').read_text()
     example = json.loads((root/'skills/interactive-review/example.json').read_text())
     visuals = {key:example[key] for key in ['flow','sequence','simulation','architecture']}
     extras = '<script type="application/json" data-esk-visuals>'+json.dumps(visuals)+'</script>'

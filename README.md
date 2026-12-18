@@ -4,7 +4,7 @@
 
 ## Skills
 
-- `html-spec` 调查现状、访谈并产出带 `R#` / `AC#` 编号的可离线需求规格。
+- `to-html-spec` 调查现状、访谈并产出带 `R#` / `AC#` 编号的可离线需求规格。
 - `implement-spec` 按已确认规格制定方案、实施并记录逐项验收证据。
 - `code-review` 进行证据驱动的代码审查，默认输出 Markdown。
 - `interactive-review` 将代码审查结果渲染为可交互 HTML，支持图表、草稿和反馈。
@@ -28,12 +28,12 @@ Node.js 22+ 环境在仓库根目录运行以下命令。工作区通过 npm 锁
 ```sh
 npm ci
 npm run cli -- doctor
-npm run cli -- spec validate skills/html-spec/assets/spec-template.html
-npm run cli -- spec enhance skills/html-spec/assets/spec-template.html --output /tmp/spec-preview.html
+npm run cli -- spec validate skills/to-html-spec/assets/spec-template.html
+npm run cli -- spec enhance skills/to-html-spec/assets/spec-template.html --output /tmp/spec-preview.html
 npm run cli -- review render skills/interactive-review/example.json --output /tmp/review-preview.html
 ```
 
-在其他目录用 `node <仓库绝对路径>/packages/cli/bin/esk.mjs` 代替 `esk`。详见 [CLI](packages/cli/README.md)、[规格交互](skills/html-spec/interactive.md) 和[审查设计](DESIGN.md)。
+在其他目录用 `node <仓库绝对路径>/packages/cli/bin/esk.mjs` 代替 `esk`。详见 [CLI](packages/cli/README.md)、[规格交互](skills/to-html-spec/interactive.md) 和[审查设计](DESIGN.md)。
 
 ## 验证
 

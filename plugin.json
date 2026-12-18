@@ -29,7 +29,7 @@
         ],
         "websiteURL": "https://github.com/calvingit/engineering-skills",
         "defaultPrompt": [
-          "用 html-spec 为当前需求写一份可评审的规格",
+          "用 to-html-spec 为当前需求写一份可评审的规格",
           "按已确认规格实施并逐项核对验收结果"
         ]
       }

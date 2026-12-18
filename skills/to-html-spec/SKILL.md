@@ -1,5 +1,5 @@
 ---
-name: html-spec
+name: to-html-spec
 description: 手动调用。通过现状调查、访谈和原型评审，明确需求与验收标准，生成或修订可离线阅读的中文需求规格 spec.html。适合在开发前澄清业务规则和交互细节。
 disable-model-invocation: true
 ---

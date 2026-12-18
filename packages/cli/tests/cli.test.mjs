@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const cli=join(root,'packages/cli/bin/esk.mjs');
-const spec=join(root,'skills/html-spec/assets/spec-template.html');
+const spec=join(root,'skills/to-html-spec/assets/spec-template.html');
 const report=join(root,'skills/interactive-review/example.json');
 function temp(context) {
   const dir=mkdtempSync(join(tmpdir(),'esk test '));
@@ -69,7 +69,7 @@ test('validate and enhance reject the same malformed interactive specs',context=
 });
 
 test('individual Skill links resolve without sibling directories',context=>{
-  for(const name of ['html-spec','implement-spec','code-review','interactive-review']){
+  for(const name of ['to-html-spec','implement-spec','code-review','interactive-review']){
     const dir=join(temp(context),name);
     cpSync(join(root,'skills',name),dir,{recursive:true});
     for(const file of ['SKILL.md','README.md']){
