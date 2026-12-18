@@ -1,5 +1,5 @@
 {
-  "name": "@calvingit/engineering-skills",
+  "name": "engineering-skills",
   "version": "0.1.0",
   "description": "Shared CLI for engineering agent skills",
   "type": "module",

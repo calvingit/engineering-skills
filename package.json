@@ -1,5 +1,5 @@
 {
-  "name": "engineering-skills",
+  "name": "engineering-skills-workspace",
   "private": true,
   "workspaces": ["packages/cli"],
   "scripts": {

@@ -9,9 +9,19 @@
 - `code-review` 进行证据驱动的代码审查，默认输出 Markdown。
 - `interactive-review` 将代码审查结果渲染为可交互 HTML，支持图表、草稿和反馈。
 
-## 本地使用
+## 安装与使用
 
-仓库和 npm 包尚未发布。可单独复制或链接 `skills/<名称>/`，保留子目录。各 Skill 互不依赖。交互审查需要已有的审查结果，普通 Markdown 审查无需 CLI。
+可单独复制或链接 `skills/<名称>/`，保留子目录。各 Skill 互不依赖。交互审查需要已有的审查结果，普通 Markdown 审查无需 CLI。
+
+共享 CLI 需要 Node.js 22+。临时使用可运行 `npx engineering-skills@0.1.0 doctor`。常用时可全局安装，命令名为 `esk`。
+
+```sh
+npm install -g engineering-skills
+esk --version
+esk spec serve spec.html
+```
+
+## 本地开发
 
 Node.js 22+ 环境在仓库根目录运行以下命令。工作区通过 npm 锁定 Pele，只有使用图表的离线文档才会内嵌其脚本和许可证。
 
@@ -23,7 +33,7 @@ npm run cli -- spec enhance skills/html-spec/assets/spec-template.html --output 
 npm run cli -- review render skills/interactive-review/example.json --output /tmp/review-preview.html
 ```
 
-在其他目录用 `node <仓库绝对路径>/packages/cli/bin/esk.mjs` 代替 `esk`。发布后才可用 `npm install -g @calvingit/engineering-skills@0.1.0` 或 `npx @calvingit/engineering-skills@0.1.0`。详见 [CLI](packages/cli/README.md)、[规格交互](skills/html-spec/interactive.md) 和[审查设计](DESIGN.md)。
+在其他目录用 `node <仓库绝对路径>/packages/cli/bin/esk.mjs` 代替 `esk`。详见 [CLI](packages/cli/README.md)、[规格交互](skills/html-spec/interactive.md) 和[审查设计](DESIGN.md)。
 
 ## 验证
 

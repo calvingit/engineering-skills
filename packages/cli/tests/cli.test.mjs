@@ -86,6 +86,8 @@ test('individual Skill links resolve without sibling directories',context=>{
 test('npm package includes runtime but no vendored dependencies',()=>{
   const [pack]=Object.values(JSON.parse(execFileSync('npm',['pack','--dry-run','--json','--ignore-scripts'],{cwd:join(root,'packages/cli')})));
   const paths=pack.files.map(file=>file.path);
+  assert.equal(pack.name,'engineering-skills');
+  assert.equal(run('--version').trim(),pack.name+' '+pack.version);
   assert.ok(paths.includes('bin/esk.mjs') && paths.includes('src/shared/client.js'));
   assert.ok(!paths.some(file=>/node_modules|vendor|pele.global|tests\//.test(file)));
 });
