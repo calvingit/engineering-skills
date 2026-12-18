@@ -42,7 +42,20 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     if args.demo_dir:page.screenshot(path=str(args.demo_dir/'review-v2-mobile.png'),full_page=True)
     page.emulate_media(color_scheme='dark');assert page.evaluate('getComputedStyle(document.body).backgroundColor')=='rgb(13, 17, 23)';assert not errors,errors
     # Simulate a restricted embed: no same-origin, no downloads, no network needed.
-    embed=browser.new_page();embed.set_content('<iframe sandbox="allow-scripts" style="width:100%;height:900px"></iframe>');embed.locator('iframe').evaluate('(e,html)=>e.srcdoc=html',out.read_text());frame=embed.frame_locator('iframe');frame.get_by_role('button',name='Send',exact=True).click();assert frame.locator('#simulation [aria-current=true]').inner_text()=='Sending';frame.locator('#action-F-001').select_option('fix');assert '"action": "fix"' in frame.locator('#output').input_value()
+    # Chrome 159 can crash when a sandboxed srcdoc has an about:blank parent.
+    embed=browser.new_page()
+    host='https://review.test/'
+    embed.route(host,lambda route:route.fulfill(
+        content_type='text/html',
+        body='<iframe sandbox="allow-scripts" style="width:100%;height:900px"></iframe>',
+    ))
+    embed.goto(host)
+    embed.locator('iframe').evaluate('(e,html)=>e.srcdoc=html',out.read_text())
+    frame=embed.frame_locator('iframe')
+    frame.get_by_role('button',name='Send',exact=True).click()
+    assert frame.locator('#simulation [aria-current=true]').inner_text()=='Sending'
+    frame.locator('#action-F-001').select_option('fix')
+    assert '"action": "fix"' in frame.locator('#output').input_value()
     # An absent finding is not treated as resolved, and unrelated scopes cannot be compared.
     later=copy.deepcopy(report);later['findings']=later['findings'][:1];later['headSha']='d'*40;laterpath=save(tmp/'later.json',later);run('compare.mjs',history,laterpath,tmp/'later-history.json');assert 'not_reported' in [x['status'] for x in json.loads((tmp/'later-history.json').read_text())['history']['changes']];later['scope']='Different scope';run('compare.mjs',history,save(tmp/'later.json',later),tmp/'later-history.json',ok=False)
     legacy=copy.deepcopy(report);legacy['schemaVersion']=1
