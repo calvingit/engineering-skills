@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     host='https://review.test/'
     embed.route(host,lambda route:route.fulfill(
         content_type='text/html',
-        body='<iframe sandbox="allow-scripts" style="width:100%;height:900px"></iframe>',
+        body='<iframe sandbox="allow-scripts" allow="clipboard-write &apos;none&apos;" style="width:100%;height:900px"></iframe>',
     ))
     embed.goto(host)
     embed.locator('iframe').evaluate('(e,html)=>e.srcdoc=html',out.read_text())
@@ -99,11 +99,28 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     preview.locator('#select').click()
     selected='e=>e===document.activeElement && e.selectionStart===0 && e.selectionEnd===e.value.length && e.value.length>0'
     assert preview.locator('#output').evaluate(selected)
+    assert 'Text selected' in preview.locator('#select + [role=status]').inner_text()
     preview.locator('#locations summary').first.click()
-    preview.get_by_role('button',name='Select source URL').first.click()
+    preview.get_by_role('button',name='Copy source URL').first.click()
     field=preview.locator('#locations input[readonly]').first
     assert field.evaluate(selected)
+    assert 'Text selected' in preview.locator('#locations [role=status]').first.inner_text()
+    assert preview.locator('#select + [role=status]').inner_text()==''
     assert field.input_value()==page.locator('.source-link').first.get_attribute('href')
     assert draft['reportId']==json.loads(page.input_value('#output'))['reportId']
+    # Exercise allowed and denied writes without touching the system clipboard.
+    page.evaluate('''() => {
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+        writeText: async text=>{window.copied=text}
+      }})
+    }''')
+    page.locator('#note').fill('Copy the current draft')
+    page.get_by_role('button',name='Copy feedback').click()
+    assert page.evaluate('window.copied')==page.input_value('#output')
+    assert page.get_by_text('Copied to clipboard.',exact=True).is_visible()
+    page.evaluate("()=>{navigator.clipboard.writeText=async()=>{throw new DOMException('Denied','NotAllowedError')}}")
+    page.locator('#select').click()
+    assert page.locator('#output').evaluate(selected)
+    assert page.get_by_text('Text selected.',exact=False).is_visible()
     assert not errors,errors
     browser.close();print('PASS: Chromium review interactions, graph, model, visual diff, history, import/export, injection, validation, mobile/dark, restricted iframe and mocked GitHub publication')
