@@ -1,11 +1,12 @@
 """Offline browser and CLI tests. Optional --demo-dir exports synthetic screenshots and report."""
 import argparse, base64, copy, json, os, pathlib, subprocess, tempfile
 from playwright.sync_api import sync_playwright
-scripts=pathlib.Path(__file__).resolve().parent
+cli=pathlib.Path(__file__).resolve().parents[1]
+esk=['node',str(cli/'bin/esk.mjs'),'review']
 parser=argparse.ArgumentParser(); parser.add_argument('--demo-dir',type=pathlib.Path); args=parser.parse_args()
 
 def run(script,*argv,ok=True,env=None):
-    p=subprocess.run(['node',str(scripts/script),*map(str,argv)],capture_output=True,text=True,env=env)
+    p=subprocess.run([*esk,script.removesuffix('.mjs'),*map(str,argv)],capture_output=True,text=True,env=env)
     assert (p.returncode==0)==ok,(script,p.stdout,p.stderr)
     return p.stdout
 
@@ -13,7 +14,7 @@ def save(path,obj):
     path.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n');return path
 
 with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
-    tmp=pathlib.Path(d); report=json.loads((scripts.parent/'example.json').read_text());
+    tmp=pathlib.Path(d); report=json.loads((cli.parents[1]/'skills/interactive-review/example.json').read_text());
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox']); fixture=browser.new_page(viewport={'width':640,'height':230},device_scale_factor=1)
     def shot(after):
         status='Sending…' if after else 'Waiting for acknowledgement'; extra='<div class="message">Hello, is this item in stock?<small>Sending…</small></div>' if after else '<div class="empty">Message appears after acknowledgement</div>'
@@ -24,7 +25,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     old=save(tmp/'old.json',prev); current=save(tmp/'current.json',report); history=tmp/'report.json';run('compare.mjs',old,current,history);report=json.loads(history.read_text()); assert [x['status'] for x in report['history']['changes']]==['changed','new'];
     out=tmp/'review.html';run('render.mjs',history,out)
     page=browser.new_page(viewport={'width':1280,'height':1000},accept_downloads=True); errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.set_content(out.read_text());assert page.locator('h1').inner_text()=='Make message retries idempotent'
-    license_text=(scripts/'vendor/pele/LICENSE').read_text()
+    license_text=subprocess.check_output(['node','--input-type=module','-e',"import {readFileSync} from 'node:fs';process.stdout.write(readFileSync(new URL('./LICENSE',import.meta.resolve('pele/package.json'))))"],cwd=cli,text=True)
     assert license_text.strip() and page.locator('#pele-license').text_content()==license_text
     assert report['schemaVersion']==json.loads(page.input_value('#output'))['schemaVersion']==1
     assert page.locator('#decision').get_by_role('button',name='Send',exact=True).count()==0
@@ -61,7 +62,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     assert '已恢复草稿' in chinese.inner_text('#draft-status')
     assert chinese.input_value('#output')==draft
     chinese.close()
-    with subprocess.Popen(['node',str(scripts/'serve.mjs'),str(zh_path),'--no-open'],
+    with subprocess.Popen([*esk,'serve',str(zh_path),'--no-open'],
                           stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as first_server:
         try:
             first_url=first_server.stderr.readline().strip()
@@ -77,7 +78,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
         finally:
             first_server.terminate()
     target=tmp/'zh.feedback.json'
-    with subprocess.Popen(['node',str(scripts/'serve.mjs'),str(zh_path),'--no-open'],
+    with subprocess.Popen([*esk,'serve',str(zh_path),'--no-open'],
                           stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as server:
         try:
             url=server.stderr.readline().strip()

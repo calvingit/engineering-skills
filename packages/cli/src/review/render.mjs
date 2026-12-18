@@ -1,4 +1,5 @@
-import {messagesFor,validateLocale} from './i18n.mjs';
+import {diagrams} from '../shared/embed.mjs';
+import {messagesFor,validateLocale} from '../shared/i18n.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {validateExtras} from './validate.mjs';
@@ -28,16 +29,11 @@ export function renderHtml(r,{interactive=false,draft=null,revision=0}={}){
    return messages[key].replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   })
   .replace('__MESSAGES__',()=>JSON.stringify(messages).replaceAll('<','\\u003c'));
- const pele=read('./vendor/pele/pele.global.js');
- if(/<\/script/i.test(pele))throw Error('Pele bundle contains a script closing tag');
- const license=read('./vendor/pele/LICENSE').replaceAll('&','&amp;').replaceAll('<','&lt;');
  const initial=JSON.stringify({interactive,draft,revision}).replaceAll('<','\\u003c');
  const feedback='<script>'+read('./send.js').replace('__SESSION__',()=>initial)+'</script>';
- return template.replace('</head>',()=>'<style>'+read('./visuals.css')+'</style></head>').replace('__REVIEW_DATA__',()=>JSON.stringify(r).replaceAll('<','\\u003c')).replace('</body>',()=>'<pre hidden id="pele-license">'+license+'</pre><script>'+pele+'</script><script>'+read('./visuals.js')+'</script>'+feedback+'</body>');
+ return template.replace('</head>',()=>'<style>'+read('../shared/visuals.css')+'</style></head>').replace('__REVIEW_DATA__',()=>JSON.stringify(r).replaceAll('<','\\u003c')).replace('</body>',()=>diagrams(r)+'<script>'+read('../shared/components.js')+read('../shared/client.js')+read('./visuals.js')+'</script>'+feedback+'</body>');
 }
 export function render(input,output){
  const r=readReport(input);
  writeFileSync(output,renderHtml(r));return r;
 }
-import {pathToFileURL} from 'node:url';
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const [input,output]=process.argv.slice(2);if(!input||!output)throw Error('Usage: node render.mjs report.json review.html');render(input,output);}

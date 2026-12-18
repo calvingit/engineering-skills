@@ -73,7 +73,14 @@
     <p>模板采用的做法是：服务端明确拒绝保存时恢复原顺序，以免用户误以为调整已生效。实际项目需由用户确认，并核实接口能否区分明确拒绝和请求超时。</p>
     <details open id="open-items">
       <summary>待确认事项</summary>
-      <p>请求超时时，无法确定服务端是否已保存新顺序。此时如何显示列表会影响 R2 的适用范围。</p>
+      <section data-question="Q1">
+        <p>Q1 请求超时时，无法确定服务端是否已保存新顺序。此时如何显示列表会影响 R2 的适用范围。</p>
+        <ul>
+          <li data-choice="A">恢复原顺序</li>
+          <li data-choice="B">保留调整结果，允许重试</li>
+          <li data-choice="C">重新查询服务端状态</li>
+        </ul>
+      </section>
     </details>
     <details id="revisions">
       <summary>修订记录</summary>

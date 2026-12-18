@@ -1,33 +1,5 @@
-// Keep draft edits separate from the one explicit submission.
-(()=>{
- const {interactive,draft,revision:initialRevision}=__SESSION__;
- const key='interactive-review.draft.'+r.reportId;
- const status=$('draft-status');
- const editors=[$('outcome'),$('note'),...Array.from(decisions.values()).flatMap(d=>[d.action,d.reason])];
- const show=(message,error=false)=>{
-  status.className=error?'warn':'muted';
-  status.textContent=message;
- };
- function restore(data){
-  if(data?.schemaVersion!==1||data.reportId!==r.reportId||data.repository!==r.repository||
-     data.headSha!==r.headSha||data.baseSha!==r.baseSha||data.demo!==!!r.demo||
-     ![...$('outcome').options].some(o=>o.value===data.outcome)||typeof data.rationale!=='string'||
-     !Array.isArray(data.findings)||data.findings.length!==decisions.size)return false;
-  const remaining=new Set(decisions.keys());
-  for(const f of data.findings){
-   if(!remaining.delete(f?.findingId)||!choices.includes(f.action)||
-      typeof f.reason!=='string'||/[\r\n]/.test(f.reason))return false;
-  }
-  for(const f of data.findings){
-   const controls=decisions.get(f.findingId);
-   controls.action.value=f.action;
-   controls.reason.value=f.reason;
-  }
-  $('outcome').value=data.outcome;
-  $('note').value=data.rationale;
-  refresh();
-  return true;
- }
+function startSession({session,key,editors,restore,refresh,show,output,actions,el,tr}) {
+ const {interactive,draft,revision:initialRevision}=session;
  let storage;
  try{
   if(!interactive&&document.URL!=='about:srcdoc')storage=localStorage;
@@ -66,7 +38,7 @@
  function save(leaving=false){
   clearTimeout(timer);
   timer=undefined;
-  const data=$('output').value;
+  const data=output.value;
   if(interactive){
    // Serialize this page's saves so each uses its last acknowledged revision.
    pending=pending.then(async()=>{
@@ -74,7 +46,7 @@
     const response=await post('draft',data,leaving);
     if(response?.status===412)return conflict();
     if(response?.status===204)revision++;
-    if(sending||data!==$('output').value)return;
+    if(sending||data!==output.value)return;
     if(response?.status===204)show(tr('autosaved'));
     else show(tr('noStorage'),true);
    });
@@ -100,17 +72,17 @@
  window.addEventListener('pagehide',()=>{if(timer)save(true)});
  const send=el('button',tr('send'));
  send.id='send';
- add($('actions'),send);
+ actions.append(send);
  send.addEventListener('click',async()=>{
-  refresh();
+  if(refresh()===false)return;
   sending=true;
   for(const control of [send,...editors])control.disabled=true;
   send.textContent=tr('sending');
-  status.textContent='';
+  show('');
   if(timer)save();
   await pending;
   if(conflicted)return;
-  const response=await post('feedback',$('output').value);
+  const response=await post('feedback',output.value);
   if(response?.status===204){
    send.textContent=tr('sent');
    show(tr('saved'));
@@ -122,4 +94,4 @@
   send.textContent=tr('retry');
   show((response?tr('httpError',response.status):tr('unknown'))+tr('retryHint'),true);
  });
-})();
+}

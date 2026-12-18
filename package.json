@@ -1,0 +1,11 @@
+{
+  "name": "engineering-skills",
+  "private": true,
+  "workspaces": ["packages/cli"],
+  "scripts": {
+    "cli": "node packages/cli/bin/esk.mjs",
+    "test": "node --test packages/cli/tests/*.test.mjs",
+    "test:browser": "python3 packages/cli/tests/review.py && python3 packages/cli/tests/spec.py"
+  },
+  "engines": {"node": ">=22"}
+}

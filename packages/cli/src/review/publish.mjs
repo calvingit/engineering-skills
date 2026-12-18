@@ -1,11 +1,11 @@
-import {messagesFor} from './i18n.mjs';
+import {messagesFor} from '../shared/i18n.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {readReport,render} from './render.mjs';
 const [input,pr,...options]=process.argv.slice(2);
-if(!input||!pr||options.some(x=>x!=='--dry-run'))throw Error('Usage: node publish.mjs report.json https://github.com/OWNER/REPO/pull/N [--dry-run]');
+if(!input||!pr||options.some(x=>x!=='--dry-run'))throw Error('Usage: esk review publish report.json https://github.com/OWNER/REPO/pull/N [--dry-run]');
 const r=readReport(input),match=/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/([1-9][0-9]*)\/?$/.exec(pr);
 if(r.demo||!match||match[1].toLowerCase()!==r.repository.toLowerCase())throw Error('Refusing to publish a demo or mismatched repository');
 const gh=args=>execFileSync('gh',args,{encoding:'utf8',stdio:['ignore','pipe','inherit']});

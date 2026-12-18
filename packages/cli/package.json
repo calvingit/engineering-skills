@@ -1,0 +1,25 @@
+{
+  "name": "@calvingit/engineering-skills",
+  "version": "0.1.0",
+  "description": "Shared CLI for engineering agent skills",
+  "type": "module",
+  "bin": {
+    "esk": "./bin/esk.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "pele": "1.13.0"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/calvingit/engineering-skills.git",
+    "directory": "packages/cli"
+  },
+  "license": "MIT"
+}

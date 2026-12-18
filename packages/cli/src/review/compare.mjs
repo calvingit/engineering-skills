@@ -4,10 +4,11 @@ import {readReport} from './render.mjs';
 import {readFeedback} from './feedback.mjs';
 import {validateExtras} from './validate.mjs';
 
-const {positionals,values}=parseArgs({allowPositionals:true,options:{feedback:{type:'string'},checks:{type:'string'}}});
+const {positionals,values}=parseArgs({allowPositionals:true,options:{output:{type:'string'},feedback:{type:'string'},checks:{type:'string'}}});
+if(values.output){if(positionals.length!==2)throw Error("Expected previous and current reports");positionals.push(values.output)}
 const [oldPath,newPath,out]=positionals;
 const inspect=positionals.length===1&&values.feedback&&!values.checks;
-if(!inspect&&positionals.length!==3)throw Error('Usage: node compare.mjs previous.json [current.json with-history.json] [--feedback previous.feedback.json] [--checks checks.json]');
+if(!inspect&&positionals.length!==3)throw Error('Usage: esk review compare previous.json [current.json with-history.json] [--feedback previous.feedback.json] [--checks checks.json]');
 const a=readReport(oldPath);
 const feedback=values.feedback===undefined?undefined:readFeedback(a,values.feedback);
 if(inspect){
