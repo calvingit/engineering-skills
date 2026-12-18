@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+
 const actions=['undecided','fix','accept_risk','defer','reject','request_evidence'];
 
 export function validateFeedback(report,d){
@@ -17,4 +19,11 @@ export function validateFeedback(report,d){
  return {schemaVersion:1,reportId:report.reportId,repository:report.repository,baseSha:report.baseSha,
   headSha:report.headSha,demo:!!report.demo,outcome:d.outcome,approvalConflict:d.outcome==='approve'&&blocked,
   rationale:d.rationale,findings:d.findings.map(({findingId,action,reason})=>({findingId,action,reason}))};
+}
+
+export function readFeedback(report,path){
+ if(path.endsWith('.draft.json'))throw Error('Cannot use an autosaved draft');
+ const data=validateFeedback(report,JSON.parse(readFileSync(path,'utf8')));
+ if(!data)throw Error('Invalid feedback or mismatched previous report');
+ return data;
 }

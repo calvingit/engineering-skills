@@ -87,11 +87,26 @@
   for(const c of r.comparisons){const a=el('article'),stage=el('div',undefined,'compare-stage'),before=el('img'),after=el('img',undefined,'after-image'),line=el('div',undefined,'divider'),range=el('input',undefined,'compare-range'),labels=el('div',undefined,'row compare-labels'),caption=el('p',c.details,'muted');before.src=c.before;before.alt=tr('beforeAlt')+c.title;after.src=c.after;after.alt=tr('afterAlt')+c.title;range.type='range';range.min=0;range.max=100;range.value=50;range.setAttribute('aria-label',tr('split')+c.title);const update=()=>{after.style.clipPath='inset(0 0 0 '+range.value+'%)';line.style.left=range.value+'%'};range.addEventListener('input',update);add(stage,before,after,line);add(labels,el('span',tr('before')),el('span',tr('after')));add(a,el('h3',c.title),el('span',c.kind==='capture'?tr('capture'):tr('illustration'),'tag'),stage,labels,range,caption);if(c.kind==='capture')add(a,el('p',tr('environment')+c.environment),el('p',tr('provenance')+c.provenance));add(s,a);update();const check=()=>{if(!before.complete||!after.complete)return;if(!before.naturalWidth||!after.naturalWidth||before.naturalWidth!==after.naturalWidth||before.naturalHeight!==after.naturalHeight){stage.classList.add('mismatch');range.disabled=true;caption.textContent=c.details+tr('mismatch')}};for(const img of [before,after]){img.addEventListener('load',check);img.addEventListener('error',check)}check()}
  }
  if(r.history){const s=section('history',tr('history'),tr('historyHint'));const rounds=el('ul',undefined,'history-list');for(const h of r.history.rounds)add(rounds,el('li',h.headSha.slice(0,7)+' · '+tr(h.verdict)+' · '+tr('round',h.blockers,h.passed,h.required)+' · '+h.reportId.slice(0,8)));add(rounds,el('li',tr('current')+r.headSha.slice(0,7)+' · '+tr(r.verdict)+' · '+tr('round',r.findings.filter(f=>f.blocking).length,r.evidence.filter(e=>e.required&&e.status==='PASS').length,r.evidence.filter(e=>e.required).length)));add(s,rounds);
+  const {feedback,changes,checks}=r.history;
+  if(feedback){
+   const outcome={request_changes:'requestChanges',request_evidence:'requestEvidence'}[feedback.outcome]??feedback.outcome;
+   add(s,el('h3',tr('previousDecision')+' · '+tr(outcome)),el('p',feedback.rationale));
+   if(feedback.approvalConflict)add(s,el('p',tr('conflict'),'warn'));
+  }
+  const decisions=new Map(feedback?.findings.map(f=>[f.findingId,f]));
+  const results=new Map(checks?.findings.map(f=>[f.findingId,f]));
   const list=el('ul',undefined,'history-list');
-  for(const c of r.history.changes)add(list,el('li',c.id+' · '+tr(c.status)+' · '+c.title));
-  if(!r.history.changes.length)add(list,el('li',tr('empty')));
+  for(const c of changes){
+   const item=el('li',c.id+' · '+tr(c.status)+' · '+c.title);
+   const decision=decisions.get(c.id),result=results.get(c.id);
+   if(decision)add(item,el('p',[tr('previousDecision'),tr(decision.action),decision.reason].filter(Boolean).join(' · ')));
+   if(c.status!=='new')add(item,el('p',[tr('recheck'),tr(result?.status??'unverified'),result?.evidence].filter(Boolean).join(' · ')));
+   add(list,item);
+  }
+  if(!changes.length)add(list,el('li',tr('empty')));
   add(s,list);
  }
+ // A parent frame can deny clipboard writes even when the API is present.
  const bindCopy=(button,field)=>{
   const status=el('p',undefined,'muted');
   status.setAttribute('role','status');

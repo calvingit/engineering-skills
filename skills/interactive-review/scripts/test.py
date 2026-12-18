@@ -157,6 +157,73 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
             run('serve.mjs',zh_path,'--no-open',ok=False)
         finally:
             if server.poll() is None:server.kill()
+    # Feed the actual submitted JSON into a follow-up, never into this round's controls.
+    assert json.loads(run('compare.mjs',zh_path,'--feedback',target))==expected
+    # Capture stdout over a pipe larger than its buffer, within the submission limit.
+    large=dict(expected,rationale='复验'*140000)
+    large_file=save(tmp/'large.json',large)
+    assert 65536<large_file.stat().st_size<1048576
+    assert json.loads(run('compare.mjs',zh_path,'--feedback',large_file))==large
+    follow=dict(zh,headSha='d'*40,findings=zh['findings'][:1])
+    follow_path=save(tmp/'follow.json',follow)
+    check_path=tmp/'checks.json'
+    review=browser.new_page(viewport={'width':375,'height':812})
+    review.on('pageerror',lambda e:errors.append(str(e)))
+    def compare_feedback(feedback_path,checks=None,ok=True,result=None):
+        if result is None:result=tmp/('feedback-only.json' if ok else 'invalid-output.json')
+        options=['--checks',save(check_path,checks)] if checks is not None else []
+        run('compare.mjs',zh_path,follow_path,result,'--feedback',feedback_path,*options,ok=ok)
+        if ok:
+            run('render.mjs',result,tmp/'follow.html')
+            review.goto((tmp/'follow.html').as_uri())
+            return review.inner_text('#history')
+    summary=compare_feedback(target)
+    assert '上轮人工反馈 · 修复' in summary and '最后一次输入' in summary
+    assert '批准意见存在冲突' in summary and '本轮未报告' in summary and '未复验' in summary
+    assert '已验证解决' not in summary and review.input_value('#action-F-001')=='undecided'
+    assert review.input_value('#outcome')=='undecided' and review.input_value('#note')==''
+    checks=dict(previousReportId=expected['reportId'],headSha=follow['headSha'],findings=[
+        dict(findingId='F-001',status='still_present',evidence='重试仍重复'),
+        dict(findingId='F-002',status='resolved',evidence='读屏复验通过')])
+    checked=tmp/'checked.json'
+    summary=compare_feedback(target,checks,result=checked)
+    assert '仍然存在 · 重试仍重复' in summary and '已验证解决 · 读屏复验通过' in summary
+    assert json.loads(checked.read_text())['verdict']==follow['verdict']
+    assert checked.stat().st_mode & 0o077==0
+    for existing in [zh_path,follow_path,target,check_path,checked]:
+        original=existing.read_bytes()
+        run('compare.mjs',zh_path,follow_path,existing,'--feedback',target,'--checks',check_path,ok=False)
+        assert existing.read_bytes()==original
+    # Invalid inputs must fail even with a fresh destination.
+    result=tmp/'invalid-output.json'
+    for bad in [dict(expected,schemaVersion=2),dict(expected,draft=True),dict(expected,reportId='0'*64),dict(expected,headSha='a'*40),
+                dict(expected,findings=expected['findings'][:1]*2),dict(expected,findings=[])]:
+        compare_feedback(save(tmp/'invalid.json',bad),ok=False)
+    compare_feedback(save(tmp/'old.draft.json',expected),ok=False)
+    first,second=checks['findings']
+    for bad in [dict(checks,headSha='a'*40),dict(checks,previousReportId='x'),
+                dict(checks,findings=[first,first]),dict(checks,findings=[dict(first,evidence=' ')]),
+                dict(checks,findings=[dict(first,status='resolved')]),
+                dict(checks,findings=[dict(second,status='still_present')]),
+                dict(checks,findings=[dict(first,findingId='unknown')])]:
+        compare_feedback(target,bad,ok=False)
+    risk=dict(checks,findings=[dict(second,status='risk_confirmed',evidence='仅限内测')])
+    compare_feedback(target,risk,ok=False)
+    prior=copy.deepcopy(expected)
+    prior['approvalConflict']=False
+    prior['findings'][1].update(action='accept_risk',reason=' ')
+    compare_feedback(save(tmp/'risk.json',prior),risk,ok=False)
+    prior['findings'][1]['reason']='限定范围 </script><script>window.injected=true</script>'
+    assert not result.exists()
+    result=tmp/'risk-history.json'
+    summary=compare_feedback(save(tmp/'risk.json',prior),risk,result=result)
+    assert '接受风险的条件仍成立 · 仅限内测' in summary and '批准意见存在冲突' in summary
+    assert prior['findings'][1]['reason'] in summary and not review.evaluate('Boolean(window.injected)')
+    assert review.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    tampered=json.loads(result.read_text())
+    tampered['history']['feedback']['reportId']='f'*64
+    run('render.mjs',save(tmp/'tampered.json',tampered),tmp/'invalid.html',ok=False)
+    review.close()
     themed=browser.new_page(color_scheme='dark')
     themed.goto(out.as_uri())
     def check_theme(tab,choice,scheme):
@@ -458,4 +525,4 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     assert not network,network
     assert not offline_errors,offline_errors
     offline.close()
-    browser.close();print('PASS: concurrent drafts, one-shot HTTP feedback, Chromium offline Pele diagrams, interactions, security, graph, model, visual diff, history, feedback, validation, mobile/dark, restricted iframe and mocked GitHub publication')
+    browser.close();print('PASS: concurrent drafts, feedback-linked rechecks, one-shot HTTP feedback, Chromium offline Pele diagrams, interactions, security, graph, model, visual diff, history, feedback, validation, mobile/dark, restricted iframe and mocked GitHub publication')
