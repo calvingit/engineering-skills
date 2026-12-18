@@ -2,7 +2,7 @@
 
 Node.js 22+。用 `esk --help` 查看命令，`esk doctor --json` 核对包名、版本和 Pele 依赖。开发时直接运行 `node bin/esk.mjs`。
 
-- `esk spec extract spec.html [--section ID] [--json]` 读取正文，`esk spec validate spec.html` 检查编号、链接与覆盖范围。
+- `esk spec extract spec.html [--section ID] [--json]` 读取正文，`esk spec validate spec.html` 同时检查编号、链接、覆盖范围、问题选项、图表数据和交互增强所需的文档结构。
 - `esk spec enhance spec.html --output preview.html` 保留原型并注入评审控件。明确指定 `--in-place` 时才覆盖原规格。
 - `esk review validate report.json` 检查 v1 报告，`esk review render report.json --output review.html` 生成离线报告。
 - `esk spec serve spec.html` 或 `esk review serve report.json` 在本机等待一次反馈。通过 `--no-open` 禁用自动打开，用 `--feedback FILE` 指定新路径。地址写入 stderr，提交成功时 stdout 返回 JSON。

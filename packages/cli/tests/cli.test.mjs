@@ -48,6 +48,26 @@ test('review validates separately and embeds diagrams on demand',context=>{
   assert.equal(JSON.parse(run('doctor','--json')).pele,'1.13.0');
 });
 
+test('validate and enhance reject the same malformed interactive specs',context=>{
+  const file=join(temp(context),'invalid.html');
+  const html=read(spec);
+  for (const invalid of [
+    html.replace('data-choice="B"','data-choice = "A"'),
+    html.replace('data-question="Q1"','data-question="bad"'),
+    html.replace('data-choice="A"','data-choice=""'),
+    html.replace('</body>',''),
+    html.replace('</main>','<script type="application/json" data-esk-visuals>{"xyz":true}</script></main>')
+  ]) {
+    writeFileSync(file,invalid);
+    for(const args of [['validate',file],['enhance',file,'--in-place']]) {
+      const result=spawnSync(process.execPath,[cli,'spec',...args],{encoding:'utf8'});
+      assert.equal(result.status,1,result.stdout);
+      assert.ok(result.stderr.trim());
+      assert.equal(read(file),invalid);
+    }
+  }
+});
+
 test('individual Skill links resolve without sibling directories',context=>{
   for(const name of ['html-spec','spec-implement','code-review','interactive-review']){
     const dir=join(temp(context),name);

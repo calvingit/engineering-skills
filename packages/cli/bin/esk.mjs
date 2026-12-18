@@ -62,11 +62,15 @@ async function run() {
       const {enhance}=await import('../src/spec/session.mjs');
       return enhance(options(['output'],['in-place']));
     }
-    if (['extract','validate'].includes(command)) {
+    if (command==='validate') {
+      const {specSession}=await import('../src/spec/session.mjs');
+      return console.log(specSession(options().input).summary);
+    }
+    if (command==='extract') {
       const {extractSpec}=await import('../src/spec/extract.mjs');
-      const params=command==='extract'?options(['section'],['json']):options();
+      const params=options(['section'],['json']);
       const result=extractSpec(readFileSync(params.input,'utf8'),params.input,params.section);
-      console.log(params.json?JSON.stringify(result.data):command==='validate'?result.summary:result.text);
+      console.log(params.json?JSON.stringify(result.data):result.text);
       if (result.data.problems.length) process.exitCode=1;
       return;
     }

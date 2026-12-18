@@ -6,6 +6,42 @@ import {readAsset,scriptJSON,diagrams} from '../shared/embed.mjs';
 import {messagesFor} from '../shared/i18n.mjs';
 import {validateComponents} from '../shared/validate.mjs';
 
+function readQuestions(source) {
+  const questions = {};
+  const markup = source.replace(/<!--[\s\S]*?-->|<(script|style|textarea|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
+  const tags = /<\/?([a-z][\w:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
+  let active;
+  for (const [tag,name,attrs] of markup.matchAll(tags)) {
+    const section = name.toLowerCase()==='section';
+    if (tag.startsWith('</')) {
+      if (section && active) {
+        if (!questions[active].length) throw Error('Missing choices for '+active);
+        active=undefined;
+      }
+      continue;
+    }
+    if (section && active) throw Error('Nested section in '+active);
+    let hasMarker=false;
+    for (const [,key,quoted,single,bare] of attrs.matchAll(/\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?/g)) {
+      const attribute=key.toLowerCase();
+      if (!['data-question','data-choice'].includes(attribute)) continue;
+      const value=quoted??single??bare;
+      if (hasMarker || !value?.trim() || /[&\r\n\0]/.test(value)) throw Error('Invalid '+attribute+' on '+name);
+      hasMarker=true;
+      if (attribute==='data-question') {
+        if (!section || !/^Q\d+$/.test(value) || questions[value]) throw Error('Invalid question '+value);
+        active=value;
+        questions[active]=[];
+      } else {
+        if (!active || questions[active].includes(value)) throw Error('Invalid choice '+value);
+        questions[active].push(value);
+      }
+    }
+  }
+  if (active) throw Error('Unclosed question '+active);
+  return questions;
+}
+
 function readComponents(source) {
   const matches = [...source.matchAll(/<script\b[^>]*\sdata-esk-visuals\b[^>]*>([\s\S]*?)<\/script>/gi)];
   if (!matches.length) return {};
@@ -21,20 +57,15 @@ function readComponents(source) {
 
 export function specSession(input) {
   const source = stripGenerated(readFileSync(input,'utf8'));
-  const {data} = extractSpec(source,input);
+  const {data,summary} = extractSpec(source,input);
   if (data.problems.length) throw Error(data.problems.join('\n'));
   const closing = /<\/body\s*>\s*(?:<\/html\s*>)?\s*$/i.exec(source);
   if (!closing) throw Error('Expected closing body tag');
-  const documentId = createHash('sha256').update(source).digest('hex');
   const ids = [...data.requirements,...data.acceptance].map(item=>item.id);
-  const questions = {};
-  const markup = source.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/gi,'');
-  for (const [,question,body] of markup.matchAll(/<section\b[^>]*\sdata-question=["'](Q\d+)["'][^>]*>([\s\S]*?)<\/section>/gi)) {
-    const choices = [...body.matchAll(/\sdata-choice=["']([^"']+)["']/g)].map(match=>match[1]);
-    if (questions[question] || !choices.length || new Set(choices).size!==choices.length)
-      throw Error('Invalid question '+question);
-    questions[question] = choices;
-  }
+  const questions = readQuestions(source);
+  const hash = createHash('sha256');
+  if (Object.keys(questions).length) hash.update('esk:explicit-choices:v1\0');
+  const documentId = hash.update(source).digest('hex');
   const components = readComponents(source);
   const visuals = Object.keys(components).length>0;
   const payload = {documentId,ids,questions,meta:data.meta};
@@ -69,7 +100,7 @@ export function specSession(input) {
         answers.some(answer=>!answer.choice))) return;
     return {schemaVersion:1,documentId,meta:data.meta,outcome:value.outcome,note:value.note,items,answers};
   }
-  return {documentId,render,validate};
+  return {documentId,render,validate,summary};
 }
 
 export function enhance({input,output,'in-place':inPlace}) {

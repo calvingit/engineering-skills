@@ -41,14 +41,29 @@ function mountSpec({payload,session,components,messages}) {
     document.getElementById(id).append(group);
     return {id,action,comment};
   });
-  const answers=Object.entries(questions).map(([id,choices])=>{
-    const group=document.querySelector('section[data-question="'+id+'"]');
+  const groups=[...document.querySelectorAll('[data-question]')];
+  const questionIds=Object.keys(questions);
+  const invalidQuestions=()=>{
+    const error=el('p','问题或选项与规格不一致，已停止评审。请重新检查规格。','esk-feedback');
+    error.role='alert';
+    main.append(error);
+  };
+  if(groups.length!==questionIds.length || groups.some((group,index)=>
+    !group.matches('section') || group.dataset.question!==questionIds[index]))return invalidQuestions();
+  const answers=[];
+  for(const group of groups){
+    const id=group.dataset.question;
+    const choices=questions[id];
     const labels=[...group.querySelectorAll('[data-choice]')];
-    const field=select(id+' 选择',{'':'请选择',...Object.fromEntries(choices.map((choice,index)=>[choice,labels[index].textContent]))});
+    const byValue=new Map(labels.map(label=>[label.dataset.choice,label.textContent.trim()]));
+    if(labels.length!==choices.length || choices.some(choice=>!byValue.get(choice)))return invalidQuestions();
+    const field=select(id+' 选择',{'':'请选择'});
+    for(const choice of choices)field.add(new Option(byValue.get(choice),choice));
+    field.value='';
     field.className='esk-choice';
     group.append(field);
-    return {id,field};
-  });
+    answers.push({id,field});
+  }
   const panel=el('section',undefined,'esk-feedback');
   const progress=el('p'),status=el('p'),actions=el('div'),output=noteField('反馈 JSON');
   status.role='status';
