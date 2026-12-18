@@ -88,7 +88,40 @@
  }
  r.tour.forEach((x,i)=>source(x,$('locations').children[i]));r.findings.forEach(x=>source(x,cards.get(x.id)));
  const draft=el('details',undefined,'draft-tools'),input=el('textarea'),restore=el('button','Restore feedback'),download=el('button','Download JSON'),msg=el('p');input.setAttribute('aria-label','Paste saved feedback JSON');input.placeholder='Paste feedback for this exact report';msg.setAttribute('role','status');
- restore.addEventListener('click',()=>{try{const d=JSON.parse(input.value);if(!d||d.schemaVersion!==2||d.reportId!==r.reportId||d.repository!==r.repository||d.headSha!==r.headSha||d.baseSha!==r.baseSha||d.demo!==!!r.demo)throw Error('Feedback belongs to another report or revision');if(![...$('outcome').options].some(o=>o.value===d.outcome)||typeof d.rationale!=='string'||!Array.isArray(d.findings)||d.findings.length!==decisions.size||new Set(d.findings.map(f=>f.findingId)).size!==decisions.size||!d.findings.every(f=>f&&decisions.has(f.findingId)&&choices.includes(f.action)&&typeof f.reason==='string'))throw Error('Invalid or incomplete feedback');for(const f of d.findings){const controls=decisions.get(f.findingId);controls.action.value=f.action;controls.reason.value=f.reason}$('outcome').value=d.outcome;$('note').value=d.rationale;$('filter').value='all';refresh();msg.textContent='Draft restored. Approval conflicts were recalculated.'}catch(e){msg.textContent='Restore rejected: '+e.message}});
+ input.addEventListener('input',()=>{msg.textContent=''});
+ restore.addEventListener('click',()=>{
+  const reject=reason=>{msg.textContent='Restore rejected: '+reason};
+  let d;
+  try{d=JSON.parse(input.value)}
+  catch(error){
+   if(!(error instanceof SyntaxError))throw error;
+   return reject('Invalid JSON. Paste the complete feedback JSON.');
+  }
+  if(!d||typeof d!=='object'||Array.isArray(d))return reject('Expected a feedback object.');
+  if(d.schemaVersion!==2)return reject('Unsupported feedback version. Expected version 2.');
+  if(d.reportId!==r.reportId||d.repository!==r.repository||d.headSha!==r.headSha||
+     d.baseSha!==r.baseSha||d.demo!==!!r.demo)return reject('Feedback belongs to another report or revision.');
+  if(![...$('outcome').options].some(o=>o.value===d.outcome)||typeof d.rationale!=='string'||
+     !Array.isArray(d.findings)||d.findings.length!==decisions.size)return reject('Invalid or incomplete feedback.');
+
+  // Check every row before changing controls. Single-line reason inputs strip newlines.
+  const seen=new Set();
+  for(const f of d.findings){
+   if(!f||!decisions.has(f.findingId)||seen.has(f.findingId)||!choices.includes(f.action)||
+      typeof f.reason!=='string'||/[\r\n]/.test(f.reason))return reject('Invalid or duplicate finding.');
+   seen.add(f.findingId);
+  }
+  for(const f of d.findings){
+   const controls=decisions.get(f.findingId);
+   controls.action.value=f.action;
+   controls.reason.value=f.reason;
+  }
+  $('outcome').value=d.outcome;
+  $('note').value=d.rationale;
+  $('filter').value='all';
+  refresh();
+  msg.textContent='Draft restored. Approval conflicts were recalculated.';
+ });
  download.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([$('output').value],{type:'application/json'})),link=el('a');link.href=url;link.download='review-feedback.json';add(document.body,link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);msg.textContent='Download requested. If blocked by the host, select and copy the feedback instead.'});
  add(draft,el('summary',embedded?'Restore draft':'Restore / export draft'),el('p','No automatic storage. Feedback is bound to the exact report, not just its commit.','muted'),input,restore);
  if(!embedded)add(draft,download);

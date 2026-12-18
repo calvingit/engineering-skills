@@ -31,8 +31,36 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     sim=page.locator('#simulation');assert sim.get_by_role('button',name='Retry').is_disabled();sim.get_by_role('button',name='Send',exact=True).click();sim.get_by_role('button',name='Timeout').click();sim.get_by_role('button',name='Retry').click();sim.get_by_role('button',name='Acknowledge').click();assert sim.locator('[aria-current=true]').inner_text()=='Sent';assert sim.locator('ol li').count()==4;sim.get_by_role('button',name='Reset').click();assert sim.locator('[aria-current=true]').inner_text()=='Idle';assert sim.locator('ol li').count()==0
     page.locator('.compare-range').fill('80');assert page.locator('.after-image').evaluate('(e)=>e.style.clipPath')=='inset(0px 0px 0px 80%)';assert page.locator('.compare-stage img').evaluate_all('(xs)=>xs.every(x=>x.complete&&x.naturalWidth===640)');assert 'changed' in page.locator('#history').inner_text();assert page.locator('.source-link').count()==0
     feedback=page.input_value('#output');page.goto('about:blank');page.set_content(out.read_text());assert page.input_value('#action-F-001')=='undecided';page.locator('.draft-tools summary').click();page.get_by_role('textbox',name='Paste saved feedback JSON').fill(feedback);page.get_by_role('button',name='Restore feedback').click();assert page.input_value('#action-F-001')=='fix';assert page.input_value('#reason-F-001')=='Reproduce timeout';assert 'Draft restored' in page.locator('.draft-tools [role=status]').inner_text()
-    bad=json.loads(feedback);bad['reportId']='0'*64;page.get_by_role('textbox',name='Paste saved feedback JSON').fill(json.dumps(bad));page.get_by_role('button',name='Restore feedback').click();assert 'rejected' in page.locator('.draft-tools [role=status]').inner_text();assert page.input_value('#action-F-001')=='fix'
-    bad=json.loads(feedback);bad['findings'][1]=bad['findings'][0];page.get_by_role('textbox',name='Paste saved feedback JSON').fill(json.dumps(bad));page.get_by_role('button',name='Restore feedback').click();assert 'rejected' in page.locator('.draft-tools [role=status]').inner_text()
+    draft_input=page.get_by_label('Paste saved feedback JSON')
+    status=page.locator('.draft-tools [role=status]')
+    def restore_text(value):
+        draft_input.fill(value)
+        assert status.inner_text()==''
+        page.get_by_role('button',name='Restore feedback').click()
+        return status.inner_text()
+
+    saved=json.loads(feedback)
+    saved['rationale']='复测 🌐\nSecond line'
+    saved['outcome']='approve'
+    saved['approvalConflict']=False
+    assert 'Draft restored' in restore_text(json.dumps(saved))
+    before=page.input_value('#output')
+    assert json.loads(before)=={**saved,'approvalConflict':True}
+    invalid_texts=['','null','[]','{"rationale":private_input}']
+    for key,value in [('schemaVersion',1),('reportId','0'*64),('headSha','0'*40),
+                      ('baseSha','0'*40),('repository','other/repo'),('demo',False),
+                      ('rationale',None),('outcome','unknown'),('findings',[])]:
+        invalid_texts.append(json.dumps({**saved,key:value}))
+    first,last=saved['findings']
+    for row in [None,first,{**last,'action':'unknown'},{**last,'reason':42},
+                {**last,'reason':'one\ntwo'},{**last,'findingId':'unknown'}]:
+        invalid_texts.append(json.dumps({**saved,'findings':[{**first,'action':'defer'},row]}))
+    for text in invalid_texts:
+        message=restore_text(text)
+        assert message.startswith('Restore rejected:') and 'private_input' not in message
+        assert 'TypeError' not in message and 'Cannot read' not in message
+        assert page.input_value('#output')==before and page.input_value('#action-F-001')=='fix'
+    assert 'Draft restored' in restore_text(feedback)
     with page.expect_download() as dl:page.get_by_role('button',name='Download JSON').click()
     assert json.loads(pathlib.Path(dl.value.path()).read_text())==json.loads(page.input_value('#output'))
     page.locator('.draft-tools summary').click();page.evaluate('window.scrollTo(0,0)');
@@ -88,6 +116,19 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     preview.locator('#outcome').select_option('request_evidence')
     draft=json.loads(preview.locator('#output').input_value())
     assert draft['rationale']=='Preview check' and draft['outcome']=='request_evidence'
+    preview.locator('.draft-tools summary').click()
+    pasted=preview.get_by_label('Paste saved feedback JSON')
+    submit=preview.get_by_role('button',name='Restore feedback')
+    preview.locator('#note').fill('Unsaved')
+    pasted.fill(json.dumps(draft))
+    submit.click()
+    assert json.loads(preview.locator('#output').input_value())==draft
+    for invalid in [feedback,'{',json.dumps({**draft,'reportId':'0'*64})]:
+        pasted.fill(invalid)
+        assert preview.locator('.draft-tools [role=status]').inner_text()==''
+        submit.click()
+        assert 'Restore rejected' in preview.locator('.draft-tools [role=status]').inner_text()
+        assert json.loads(preview.locator('#output').input_value())==draft
     # srcdoc fragments resolve against the parent URL. Navigation must retain the draft.
     for target in ['overview','behavior','architecture','simulation','visual-diff','tour','evidence','findings','decision']:
         section=preview.locator('#'+target)
