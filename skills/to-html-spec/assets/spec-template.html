@@ -6,20 +6,22 @@
   <title>筛选项排序 · 需求规格示例</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: auto; max-width: 52rem; padding: 2rem 5%; color: #172335; background: #f8fafc; font: 1rem/1.75 system-ui, sans-serif; }
+    :root { color-scheme: light; --bg: #fff; --panel: #f6f8fa; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --accent: #0969da; }
+    :root[data-theme="dark"] { color-scheme: dark; --bg: #0d1117; --panel: #151b23; --fg: #e6edf3; --muted: #9198a1; --line: #30363d; --accent: #4493f8; }
+    body { margin: auto; max-width: 76rem; padding: 2rem 5%; color: var(--fg); background: var(--bg); font: 1rem/1.75 system-ui, sans-serif; }
     h1, h2, h3 { line-height: 1.4; margin-bottom: .5rem; }
     h1 { font-size: 1.65rem; }
     h2 { font-size: 1.2rem; margin-top: 2rem; }
     h3, button { font-size: 1rem; }
     nav, .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-    a { color: #1556a3; text-underline-offset: .2em; }
-    article, details, figure { background: white; border: 1px solid #d6dfe9; padding: 1rem; margin: .8rem 0; border-radius: .6rem; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    article, details, figure { background: var(--panel); border: 1px solid var(--line); padding: 1rem; margin: .8rem 0; border-radius: .6rem; }
     article h3 { margin-top: 0; }
     article p, details p { margin-bottom: 0; }
     summary, button { cursor: pointer; }
-    button { color: #173754; background: #edf4ff; border: 1px solid #adbed4; border-radius: .4rem; padding: .5rem .8rem; }
-    footer, .meta { color: #475569; font-size: .9rem; }
-    :target { outline: 2px solid #2362b1; outline-offset: .25rem; }
+    button { color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; }
+    footer, .meta { color: var(--muted); font-size: .9rem; }
+    :target { outline: 2px solid var(--accent); outline-offset: .25rem; }
     [id] { scroll-margin-top: 1rem; }
   </style>
 </head>
@@ -73,13 +75,16 @@
     <p>模板采用的做法是：服务端明确拒绝保存时恢复原顺序，以免用户误以为调整已生效。实际项目需由用户确认，并核实接口能否区分明确拒绝和请求超时。</p>
     <details open id="open-items">
       <summary>待确认事项</summary>
-      <section data-question="Q1">
+      <section data-question="Q1" data-question-type="choice" data-required="true">
         <p>Q1 请求超时时，无法确定服务端是否已保存新顺序。此时如何显示列表会影响 R2 的适用范围。</p>
         <ul>
           <li data-choice="A">恢复原顺序</li>
           <li data-choice="B">保留调整结果，允许重试</li>
           <li data-choice="C">重新查询服务端状态</li>
         </ul>
+      </section>
+      <section data-question="Q2" data-question-type="text" data-required="false">
+        <p>Q2 请补充最常调整筛选顺序的使用场景，便于选择原型演示路径。可选，不影响本轮定稿。</p>
       </section>
     </details>
     <details id="revisions">

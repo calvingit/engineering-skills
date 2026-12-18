@@ -74,6 +74,7 @@ function startSession({session,key,editors,restore,refresh,show,output,actions,e
  send.id='send';
  actions.append(send);
  send.addEventListener('click',async()=>{
+  if(sending||conflicted)return;
   if(refresh()===false)return;
   sending=true;
   for(const control of [send,...editors])control.disabled=true;

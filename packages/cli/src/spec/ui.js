@@ -1,5 +1,5 @@
 function mountSpec({payload,session,components,messages}) {
-  const {documentId,ids,questions,meta}=payload;
+  const {documentId,ids,questions,meta,schemaVersion,locale}=payload;
   const tr=(key,...args)=>messages[key].replace(/\{(\d+)\}/g,(_,index)=>args[index]);
   const el=(tag,text,style)=>{
     const node=document.createElement(tag);
@@ -9,6 +9,7 @@ function mountSpec({payload,session,components,messages}) {
   };
   const add=(parent,...nodes)=>parent.append(...nodes);
   const main=document.querySelector('main')??document.body;
+  mountTheme(document.querySelector('header')??main,el,tr);
   if(Object.keys(components).length){
     const visuals=el('div',undefined,'esk-visuals');
     main.append(visuals);
@@ -35,16 +36,16 @@ function mountSpec({payload,session,components,messages}) {
   }
   const items=ids.map(id=>{
     const group=el('details',undefined,'esk-feedback');
-    const action=select(id+' 决策',{undecided:'待评审',agree:'同意',revise:'需要修改',discuss:'需要讨论'});
-    const comment=noteField(id+' 意见');
-    group.append(el('summary',id+' 评审'),action,comment);
+    const action=select(tr('specAction',id),{undecided:tr('pending'),agree:tr('agree'),revise:tr('revise'),discuss:tr('discuss')});
+    const comment=noteField(tr('specComment',id));
+    group.append(el('summary',tr('specItem',id)),action,comment);
     document.getElementById(id).append(group);
     return {id,action,comment};
   });
   const groups=[...document.querySelectorAll('[data-question]')];
   const questionIds=Object.keys(questions);
   const invalidQuestions=()=>{
-    const error=el('p','问题或选项与规格不一致，已停止评审。请重新检查规格。','esk-feedback');
+    const error=el('p',tr('invalidQuestions'),'esk-feedback');
     error.role='alert';
     main.append(error);
   };
@@ -53,53 +54,73 @@ function mountSpec({payload,session,components,messages}) {
   const answers=[];
   for(const group of groups){
     const id=group.dataset.question;
-    const choices=questions[id];
+    const question=questions[id],choices=question.choices;
     const labels=[...group.querySelectorAll('[data-choice]')];
     const byValue=new Map(labels.map(label=>[label.dataset.choice,label.textContent.trim()]));
     if(labels.length!==choices.length || choices.some(choice=>!byValue.get(choice)))return invalidQuestions();
-    const field=select(id+' 选择',{'':'请选择'});
-    for(const choice of choices)field.add(new Option(byValue.get(choice),choice));
+    const field=question.type==='text'?noteField(tr('questionText',id)):select(tr('questionChoice',id),{'':tr('choose')});
+    if(question.type==='choice')for(const choice of choices)field.add(new Option(byValue.get(choice),choice));
     field.value='';
-    field.className='esk-choice';
-    group.append(field);
-    answers.push({id,field});
+    field.className=question.type==='text'?'esk-text':'esk-choice';
+    field.setAttribute('aria-describedby','esk-question-'+id);
+    const hint=el('p',tr(question.required?'requiredQuestion':'optionalQuestion'),'esk-muted');
+    hint.id='esk-question-'+id;
+    group.append(hint,field);
+    answers.push({id,field,...question});
   }
   const panel=el('section',undefined,'esk-feedback');
-  const progress=el('p'),status=el('p'),actions=el('div'),output=noteField('反馈 JSON');
+  const progress=el('p'),status=el('p'),actions=el('div'),output=noteField(tr('feedback'));
+  progress.setAttribute('aria-live','polite');
   status.role='status';
   output.readOnly=true;
   output.hidden=true;
-  const note=noteField('整体意见');
-  const outcome=select('评审结论',{feedback:'仅反馈意见',request_changes:'请修改后再评审',confirm:'确认可供实施'});
-  const copy=el('button','复制反馈');
+  const note=noteField(tr('overallNote'));
+  const outcome=select(tr('specOutcome'),{feedback:tr('feedbackOnly'),request_changes:tr('reviseFirst'),confirm:tr('confirmSpec')});
+  const copy=el('button',tr('copy'));
   actions.append(copy);
-  panel.append(el('h2','规格评审'),progress,note,outcome,actions,status,output);
-  main.append(panel);
-  const show=message=>{status.textContent=message};
+  const warning=el('p',undefined,'esk-warning');
+  warning.role='status';
+  panel.append(el('h2',tr('specReview')),progress,el('p',tr('specHint'),'esk-muted'),note,outcome,warning,actions,status,output);
+  if(main.tagName==='MAIN') {
+    const content=el('div',undefined,'esk-content');
+    content.append(...main.childNodes);
+    main.classList.add('esk-layout');
+    const sidebar=el('aside',undefined,'esk-sidebar');
+    sidebar.append(panel);
+    main.append(content,sidebar);
+  } else main.append(panel);
+  const show=(message,error=false)=>{status.textContent=message;status.className=error?'esk-warning':'esk-muted'};
+  const answered=answer=>answer.type==='text'?!!answer.field.value.trim():!!answer.field.value;
   function refresh(){
     const rows=items.map(({id,action,comment})=>({id,action:action.value,comment:comment.value}));
-    const replies=answers.map(({id,field})=>({id,choice:field.value}));
+    const replies=answers.map(({id,field,type})=>schemaVersion===1?{id,choice:field.value}:
+      type==='text'?{id,type,text:field.value}:{id,type,choice:field.value});
     const pending=rows.filter(row=>['revise','discuss'].includes(row.action));
-    progress.textContent='已评审 '+rows.filter(row=>row.action!=='undecided').length+' / '+rows.length+' 项，待处理 '+pending.length+' 项';
-    if(outcome.value==='confirm' && (pending.length || replies.some(reply=>!reply.choice))){
+    const required=answers.filter(answer=>answer.required);
+    progress.textContent=tr('specProgress',rows.filter(row=>row.action!=='undecided').length,rows.length,pending.length,required.filter(answered).length,required.length);
+    if(outcome.value==='confirm' && (pending.length || required.some(answer=>!answered(answer)))){
       outcome.value='feedback';
-      outcome.options[0].text='仅反馈意见（还有待处理项或未回答的问题）';
-    } else outcome.options[0].text='仅反馈意见';
-    output.value=JSON.stringify({schemaVersion:1,documentId,meta,outcome:outcome.value,note:note.value,items:rows,answers:replies});
+      warning.textContent=tr('specConflict');
+    } else warning.textContent='';
+    output.value=JSON.stringify({schemaVersion,documentId,...(schemaVersion===2?{locale}:{}),meta,outcome:outcome.value,note:note.value,items:rows,answers:replies});
   }
   function restore(data){
     const valid=(field,value)=>[...field.options].some(option=>option.value===value);
-    if(data?.schemaVersion!==1 || data.documentId!==documentId || !valid(outcome,data.outcome) ||
+    if(data?.schemaVersion!==schemaVersion || data.documentId!==documentId || (schemaVersion===2 && data.locale!==locale) || !valid(outcome,data.outcome) ||
       typeof data.note!=='string' || !Array.isArray(data.items) || data.items.length!==items.length ||
       !Array.isArray(data.answers) || data.answers.length!==answers.length ||
       items.some(({id,action},index)=>data.items[index]?.id!==id || !valid(action,data.items[index].action) || typeof data.items[index].comment!=='string') ||
-      answers.some(({id,field},index)=>data.answers[index]?.id!==id || !valid(field,data.answers[index].choice)))return false;
+      answers.some(({id,field,type},index)=>{
+        const answer=data.answers[index];
+        return answer?.id!==id || (schemaVersion===2 && answer.type!==type) ||
+          (type==='text'?typeof answer.text!=='string' || answer.choice!==undefined:!valid(field,answer.choice) || answer.text!==undefined);
+      }))return false;
     items.forEach(({action,comment},index)=>{
       action.value=data.items[index].action;
       comment.value=data.items[index].comment;
       if(action.value!=='undecided'||comment.value)action.parentElement.open=true;
     });
-    answers.forEach(({field},index)=>{field.value=data.answers[index].choice});
+    answers.forEach(({field,type},index)=>{field.value=type==='text'?data.answers[index].text:data.answers[index].choice});
     note.value=data.note;
     outcome.value=data.outcome;
     refresh();
@@ -110,13 +131,13 @@ function mountSpec({payload,session,components,messages}) {
     try{
       if(navigator.clipboard){
         await navigator.clipboard.writeText(output.value);
-        show('已复制反馈');
+        show(tr('copied'));
         return;
       }
     }catch(error){if(error.name!=='NotAllowedError' && error.name!=='SecurityError')throw error}
     output.hidden=false;
     output.select();
-    show('请手动复制选中的反馈');
+    show(tr('selected'));
   };
   const editors=[note,outcome,...items.flatMap(item=>[item.action,item.comment]),...answers.map(answer=>answer.field)];
   for(const editor of editors)editor.addEventListener(editor.tagName==='SELECT'?'change':'input',refresh);

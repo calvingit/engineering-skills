@@ -29,7 +29,8 @@
         ],
         "websiteURL": "https://github.com/calvingit/engineering-skills",
         "defaultPrompt": [
-          "用 to-html-spec 为当前需求写一份可评审的规格",
+          "用 to-spec 澄清当前需求并生成 Markdown 规格",
+          "用 to-html-spec 生成可交互的 HTML 规格并收集反馈",
           "按已确认规格实施并逐项核对验收结果"
         ]
       }
