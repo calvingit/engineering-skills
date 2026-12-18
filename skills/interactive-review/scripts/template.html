@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="{{locale}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{title}}</title>
+<script>
+const themeKey='interactive-review.theme', systemDark=matchMedia('(prefers-color-scheme: dark)');
+let theme='system';
+try{
+ const saved=localStorage.getItem(themeKey);
+ if(saved==='light'||saved==='dark')theme=saved;
+}catch(error){if(error.name!=='SecurityError')throw error}
+function applyTheme(){
+ document.documentElement.dataset.theme=theme==='system'?(systemDark.matches?'dark':'light'):theme;
+}
+applyTheme();
+systemDark.addEventListener('change',applyTheme);
+</script>
+<style>
+#repo{overflow-wrap:anywhere}
+#theme{display:flex;margin:0 0 0 auto;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+#theme label{position:relative;display:grid;place-items:center;margin:0;width:34px;height:30px;cursor:pointer;color:var(--muted)}
+#theme input{position:absolute;inset:0;margin:0;height:100%;opacity:0;cursor:pointer}
+#theme svg{padding:6px;border-radius:5px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#theme label:hover svg{background:var(--panel);color:var(--fg)}
+#theme input:checked+svg{background:var(--accent);color:var(--bg)}
+#theme input:focus-visible+svg{outline:2px solid var(--accent);outline-offset:1px}
+
+:root{color-scheme:light;--bg:#fff;--panel:#f6f8fa;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--bad:#cf222e;--warn:#9a6700;--ok:#1a7f37} :root[data-theme=dark]{color-scheme:dark;--bg:#0d1117;--panel:#151b23;--fg:#e6edf3;--muted:#9198a1;--line:#30363d;--accent:#4493f8;--bad:#f85149;--warn:#d29922;--ok:#3fb950} *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}html{scroll-padding-top:var(--nav-height)}
+nav{position:sticky;top:0;z-index:2;background:var(--bg)}
+header{overflow-wrap:anywhere;background:var(--panel);border-bottom:1px solid var(--line);padding:18px max(20px,calc((100vw - 1180px)/2))}h1{font-size:24px;font-weight:600;margin:8px 0}h2{font-size:19px;margin:0 0 14px}h3{font-size:15px;margin:0 0 8px}p{margin:8px 0}small,.muted{color:var(--muted)}code,pre,textarea{font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}code{overflow-wrap:anywhere}nav{display:flex;gap:18px;overflow:auto;border-bottom:1px solid var(--line);padding:0 20px;max-width:1180px;margin:auto}nav a{white-space:nowrap;padding:12px 0;color:var(--fg);text-decoration:none}nav a:hover{color:var(--accent)}main{max-width:1180px;margin:20px auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px}section{scroll-margin-top:16px;margin-bottom:26px}article,details,aside .box{border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:10px}details>summary{cursor:pointer;font-weight:600}details[open]>summary{margin-bottom:10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tag{border:1px solid var(--line);border-radius:20px;padding:1px 8px;font-size:12px}.bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-wrap:anywhere}button,select,input,textarea{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font:inherit}button{cursor:pointer}button:hover{border-color:var(--accent)}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}label{display:block;margin:8px 0 4px}textarea,input{width:100%}textarea{min-height:130px;font:12px/1.5 monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);padding:10px;border-radius:6px}aside{min-width:0}aside .box{position:sticky;top:calc(var(--nav-height) + 16px)}a{color:var(--accent)}.hidden{display:none!important}@media(max-width:760px){main{grid-template-columns:1fr}aside .box{position:static}.pair{grid-template-columns:1fr}header{padding:14px 20px}}
+</style></head><body><header><div class="row"><div class="muted" id="repo"></div>
+<fieldset id="theme" aria-label="{{theme}}">
+<label title="{{light}}"><input type="radio" name="theme" value="light" aria-label="{{light}}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></label>
+<label title="{{dark}}"><input type="radio" name="theme" value="dark" aria-label="{{dark}}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z"/></svg></label>
+<label title="{{system}}"><input type="radio" name="theme" value="system" aria-label="{{system}}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg></label>
+</fieldset></div>
+<script>
+const themePicker=document.getElementById('theme');
+themePicker.querySelector('[value="'+theme+'"]').checked=true;
+themePicker.addEventListener('change',event=>{
+ theme=event.target.value;
+ applyTheme();
+ try{
+  if(theme==='system')localStorage.removeItem(themeKey);
+  else localStorage.setItem(themeKey,theme);
+ }catch(error){
+  // Sandboxed reports and full storage still support switching for this page.
+  if(!['SecurityError','QuotaExceededError'].includes(error.name))throw error;
+ }
+});
+</script><h1 id="title"></h1><div class="row"><span id="verdict" class="tag"></span><code id="sha"></code><span id="demo" class="tag warn" hidden>{{demo}}</span></div></header><nav id="navigation" aria-label="{{sections}}"><a href="#overview">{{overview}}</a><a href="#behavior">{{behavior}}</a><a href="#tour">{{tour}}</a><a href="#evidence">{{evidence}}</a><a href="#findings">{{findings}}</a><a href="#decision">{{decision}}</a></nav><main><div><section id="overview"><h2>{{overview}}</h2><p id="summary"></p><p class="muted" id="scope"></p></section><section id="behavior"><h2>{{changes}}</h2><p class="muted">{{model}}</p><div id="changes"></div></section><section id="tour"><h2>{{tour}}</h2><div id="locations"></div></section><section id="evidence"><h2>{{checks}}</h2><div id="checks"></div></section><section id="findings"><h2>{{findings}}</h2><div class="row"><label for="filter">{{show}}</label><select id="filter"><option value="all">{{all}}</option><option value="blocking">{{blocking}}</option><option value="open">{{pending}}</option></select><span id="count" class="muted" aria-live="polite"></span></div><div id="items"></div></section></div><aside><div class="box" id="decision"><h2>{{reviewDecision}}</h2><p id="progress" aria-live="polite"></p><p class="muted">{{draft}}</p><label for="outcome">{{recommend}}</label><select id="outcome"><option value="undecided">{{pending}}</option><option value="approve">{{approve}}</option><option value="request_changes">{{requestChanges}}</option><option value="request_evidence">{{requestEvidence}}</option></select><label for="note">{{decisionReason}}</label><textarea id="note" placeholder="{{explain}}"></textarea><p id="warning" class="warn" role="status"></p><div class="row" id="actions"><button id="select">{{copy}}</button></div>
+<p id="draft-status" role="status" class="muted"></p>
+<textarea id="output" aria-label="{{feedback}}" readonly hidden></textarea></div></aside></main>
+<script type="application/json" id="report">__REVIEW_DATA__</script><script>
+'use strict';
+const messages=__MESSAGES__;
+function tr(key,...args){
+ return messages[key].replace(/\{(\d+)\}/g,(_,index)=>args[index]);
+}
+const r=JSON.parse(document.getElementById('report').textContent), $=id=>document.getElementById(id), el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}, add=(parent,...nodes)=>parent.append(...nodes), put=(id,txt)=>{$(id).textContent=txt};const choices=['undecided','fix','accept_risk','defer','reject','request_evidence'], decisions=new Map(), cards=new Map();
+put('repo',r.repository+tr('repo'));put('title',r.title);put('verdict',tr('ai')+tr(r.verdict));$('verdict').classList.add(r.verdict==='APPROVE'?'ok':r.verdict==='REQUEST CHANGES'?'bad':'warn');put('sha',r.baseSha.slice(0,7)+' … '+r.headSha.slice(0,7));$('demo').hidden=!r.demo;put('summary',r.summary);put('scope',tr('scope')+r.scope);
+for(const c of r.changes){const a=el('article'), p=el('div',undefined,'pair');for(const [label,value] of [[tr('before'),c.before],[tr('after'),c.after]]){const b=el('div',undefined,'panel');add(b,el('h3',label),el('p',value));add(p,b)}add(a,el('h3',c.title),p,el('p',c.risk,'muted'));add($('changes'),a)}
+for(const c of r.tour){const a=el('details');add(a,el('summary',c.title),el('code',c.location),el('p',c.explanation));add($('locations'),a)}
+for(const c of r.evidence){const a=el('details'), s=el('summary',tr(c.status)+' · '+c.title,c.status==='PASS'?'ok':c.status==='FAIL'?'bad':'warn');add(a,s,el('p',tr('type')+c.type),el('p',c.details));if(c.output)add(a,el('pre',c.output));add($('checks'),a)}
+for(const f of r.findings){const a=el('article'), top=el('div',undefined,'row'), d=el('details'), select=el('select'), note=el('input');select.id='action-'+f.id;note.id='reason-'+f.id;note.placeholder=tr('reasonHint');for(const v of choices){const o=el('option',tr(v));o.value=v;add(select,o)}const label=el('label',tr('action'));label.htmlFor=select.id;const nl=el('label',tr('reason'));nl.htmlFor=note.id;add(top,el('span',f.id,'tag'),el('span',tr(f.severity),'tag'),el('span',f.blocking?tr('blocking'):tr('nonblocking'),'tag '+(f.blocking?'bad':'')));add(d,el('summary',tr('counter')),el('p',f.evidence),el('p',f.counterevidence));add(a,top,el('h3',f.title),el('code',f.location),el('p',f.impact),d,label,select,nl,note);add($('items'),a);decisions.set(f.id,{action:select,reason:note});cards.set(f.id,a);select.addEventListener('change',refresh);note.addEventListener('input',refresh);note.addEventListener('blur',refresh)}
+function refresh(){
+ const filter=$('filter').value,unresolved=[];
+ let visible=0,done=0;
+ const dispositions=r.findings.map(f=>{
+  const {action,reason}=decisions.get(f.id),v=action.value;
+  const accepting=f.blocking&&v==='accept_risk';
+  const needsReason=accepting&&!reason.value.trim();
+  const pending=v==='undecided'||needsReason;
+  if(f.blocking&&(!accepting||needsReason))unresolved.push(f.id);
+  reason.required=accepting;
+  reason.placeholder=accepting?tr('requiredReason'):tr('reasonHint');
+  // Keep the editor mounted while typing, even after the first non-space character.
+  const editing=accepting&&document.activeElement===reason;
+  const show=filter==='all'||(filter==='blocking'&&f.blocking)||(filter==='open'&&(pending||editing));
+  cards.get(f.id).classList.toggle('hidden',!show);
+  visible+=Number(show);
+  done+=Number(!pending);
+  return {findingId:f.id,action:v,reason:reason.value};
+ });
+ put('count',tr('count',visible,r.findings.length));
+ put('progress',tr('progress',done,r.findings.length));
+ const outcome=$('outcome').value,reasons=[];
+ if(r.verdict!=='APPROVE')reasons.push(tr('verdict',tr(r.verdict)));
+ if(unresolved.length)reasons.push(tr('blockers',unresolved.join(', ')));
+ if(r.evidence.some(e=>e.required&&e.status!=='PASS'))reasons.push(tr('missing'));
+ const conflict=outcome==='approve'&&reasons.length>0;
+ put('warning',conflict?tr('conflict')+reasons.join(' '):'');
+ $('output').value=JSON.stringify({schemaVersion:1,reportId:r.reportId,repository:r.repository,baseSha:r.baseSha,headSha:r.headSha,demo:!!r.demo,outcome,approvalConflict:conflict,rationale:$('note').value,findings:dispositions},null,2)}
+for(const id of ['filter','outcome'])$(id).addEventListener('change',refresh);$('note').addEventListener('input',refresh);refresh();
+</script></body></html>
