@@ -68,7 +68,7 @@ node skills/interactive-review/publish.mjs report.json https://github.com/OWNER/
 node skills/interactive-review/publish.mjs report.json https://github.com/OWNER/REPO/pull/123
 ```
 
-Dry run only checks local data and prints the plan; it does not verify the remote. Real publication verifies repository and PR head via `gh pr view`, renders from the exact report, then invokes `gh pr-artifact publish` with name `interactive-review` and explicit `--commit`. The same artifact name updates the publisher's artifact. If the PR head advances afterward, the artifact still describes the old commit, not the new one. Check the rendered artifact and associated commit in GitHub after publishing. No automatic publication or review submission takes place. Do not publish secrets or private evidence into a public PR.
+Dry run only checks local data and prints the plan; it does not verify the remote. Real publication verifies repository and PR head via `gh pr view`, renders from the exact report, then invokes `gh pr-artifact publish` with name `interactive-review` and explicit `--commit`. GitHub inserts HTML as a fragment, which leaves inline scripts inactive. The publisher wraps the standalone document in a scripts-only sandboxed iframe using an escaped `srcdoc` attribute. The local renderer still produces a standalone document. The same artifact name updates the publisher's artifact. If the PR head advances afterward, the artifact still describes the old commit, not the new one. Check the rendered artifact and associated commit in GitHub after publishing. No automatic publication or review submission takes place. Do not publish secrets or private evidence into a public PR.
 
 ## Tests
 

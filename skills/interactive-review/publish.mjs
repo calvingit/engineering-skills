@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {readReport,render} from './render.mjs';
@@ -13,4 +13,12 @@ if(options.includes('--dry-run')){console.log(JSON.stringify({pr:url,name,headSh
 const remote=JSON.parse(gh(['pr','view',url,'--json','headRefOid,url']));
 if(remote.headRefOid!==r.headSha||remote.url.toLowerCase()!==url.toLowerCase())throw Error('PR head or URL changed; regenerate report');
 const dir=mkdtempSync(join(tmpdir(),'interactive-review-'));
-try{const html=join(dir,'review.html'),rendered=render(input,html);if(rendered.reportId!==r.reportId)throw Error('Report changed while publishing');console.log(gh(['pr-artifact','publish',url,html,'--name',name,'--commit',r.headSha]));}finally{rmSync(dir,{recursive:true,force:true})}
+try{
+  const html=join(dir,'review.html'), rendered=render(input,html);
+  if(rendered.reportId!==r.reportId)throw Error('Report changed while publishing');
+  // GitHub inserts the artifact as an HTML fragment. Scripts in innerHTML are inert.
+  // Parse the standalone report as a document under the same scripts-only sandbox.
+  const srcdoc=readFileSync(html,'utf8').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+  writeFileSync(html,`<!doctype html><style>body{margin:0}</style><iframe title="Interactive review" sandbox="allow-scripts" style="display:block;border:0;width:100%;height:100vh" srcdoc="${srcdoc}"></iframe>`);
+  console.log(gh(['pr-artifact','publish',url,html,'--name',name,'--commit',r.headSha]));
+}finally{rmSync(dir,{recursive:true,force:true})}

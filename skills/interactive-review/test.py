@@ -67,8 +67,27 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     for modify in [lambda x:x['simulation']['transitions'].append(x['simulation']['transitions'][0]),lambda x:x['tour'][0]['source'].update(path='../secret'),lambda x:x['comparisons'][0].update(before='https://example.com/a.png'),lambda x:x.update(verdict='APPROVE')]:
         invalid=copy.deepcopy(report);modify(invalid);run('render.mjs',save(tmp/'bad.json',invalid),tmp/'bad.html',ok=False)
     # Check a safe commit-pinned URL without claiming the illustrative repo exists.
-    real=copy.deepcopy(report);real.pop('history');real['demo']=False;real['title']='Literal </script><script>window.injected=1</script>';realpath=save(tmp/'real.json',real);run('render.mjs',realpath,tmp/'real.html');page.goto('about:blank');page.set_content((tmp/'real.html').read_text());assert page.locator('h1').inner_text()==real['title'];assert not page.evaluate('Boolean(window.injected)');assert page.locator('.source-link').first.get_attribute('href')=='https://github.com/example/im-client/blob/'+real['headSha']+'/lib/messages/repository.dart#L42-L57'
+    real=copy.deepcopy(report);real.pop('history');real['demo']=False;real['findings']=[];real['verdict']='INCONCLUSIVE';real['title']='Literal "&quot; </script><script>window.injected=1</script>';realpath=save(tmp/'real.json',real);run('render.mjs',realpath,tmp/'real.html');page.goto('about:blank');page.set_content((tmp/'real.html').read_text());assert page.locator('h1').inner_text()==real['title'];assert not page.evaluate('Boolean(window.injected)');assert page.locator('.source-link').first.get_attribute('href')=='https://github.com/example/im-client/blob/'+real['headSha']+'/lib/messages/repository.dart#L42-L57'
     # Mock the official CLI, never make a network request or publish a synthetic fixture.
     pr='https://github.com/example/im-client/pull/1';run('publish.mjs',current,pr,'--dry-run',ok=False);run('publish.mjs',realpath,'https://github.com/wrong/repo/pull/1','--dry-run',ok=False);assert not json.loads(run('publish.mjs',realpath,pr,'--dry-run'))['verifiedRemote'];
-    gh=tmp/'gh';gh.write_text('#!/usr/bin/env python3\nimport json,os,sys,pathlib\na=sys.argv[1:]\nif a[:2]==["pr","view"]: print(json.dumps({"headRefOid":os.environ["MOCK_HEAD"],"url":a[2]}))\nelse:\n assert a[:2]==["pr-artifact","publish"] and pathlib.Path(a[3]).is_file()\n pathlib.Path(os.environ["MOCK_LOG"]).write_text(json.dumps(a))\n print("mock publication")\n');gh.chmod(0o755);log=tmp/'gh.json';env={**os.environ,'PATH':str(tmp)+os.pathsep+os.environ['PATH'],'MOCK_HEAD':real['headSha'],'MOCK_LOG':str(log)};run('publish.mjs',realpath,pr,env=env);assert json.loads(log.read_text())[-4:]==['--name','interactive-review','--commit',real['headSha']];log.unlink();env['MOCK_HEAD']='0'*40;run('publish.mjs',realpath,pr,env=env,ok=False);assert not log.exists();assert not errors,errors
+    gh=tmp/'gh';gh.write_text('#!/usr/bin/env python3\nimport json,os,sys,pathlib\na=sys.argv[1:]\nif a[:2]==["pr","view"]: print(json.dumps({"headRefOid":os.environ["MOCK_HEAD"],"url":a[2]}))\nelse:\n assert a[:2]==["pr-artifact","publish"] and pathlib.Path(a[3]).is_file()\n pathlib.Path(os.environ["MOCK_LOG"]).with_suffix(".html").write_bytes(pathlib.Path(a[3]).read_bytes())\n pathlib.Path(os.environ["MOCK_LOG"]).write_text(json.dumps(a))\n print("mock publication")\n');gh.chmod(0o755);log=tmp/'gh.json';env={**os.environ,'PATH':str(tmp)+os.pathsep+os.environ['PATH'],'MOCK_HEAD':real['headSha'],'MOCK_LOG':str(log)};run('publish.mjs',realpath,pr,env=env);assert json.loads(log.read_text())[-4:]==['--name','interactive-review','--commit',real['headSha']];log.unlink();env['MOCK_HEAD']='0'*40;run('publish.mjs',realpath,pr,env=env,ok=False);assert not log.exists();assert not errors,errors
+    # GitHub inserts the published fragment into an existing scripts-only sandbox.
+    published=log.with_suffix('.html').read_text()
+    host_body=frame.locator('body')
+    insert_fragment='(body,html)=>{body.innerHTML=html}'
+    host_body.evaluate(insert_fragment,(tmp/'real.html').read_text())
+    assert frame.locator('h1').inner_text()=='' and frame.locator('#output').input_value()==''
+    host_body.evaluate(insert_fragment,published)
+    nested=frame.locator('iframe')
+    assert nested.get_attribute('sandbox')=='allow-scripts'
+    assert nested.get_attribute('srcdoc')==(tmp/'real.html').read_text()
+    preview=frame.frame_locator('iframe')
+    assert preview.locator('h1').inner_text()==real['title']
+    assert not preview.locator('body').evaluate('()=>Boolean(window.injected)')
+    preview.locator('#note').fill('Preview check')
+    preview.locator('#outcome').select_option('request_evidence')
+    draft=json.loads(preview.locator('#output').input_value())
+    assert draft['rationale']=='Preview check' and draft['outcome']=='request_evidence'
+    assert draft['reportId']==json.loads(page.input_value('#output'))['reportId']
+    assert not errors,errors
     browser.close();print('PASS: Chromium review interactions, graph, model, visual diff, history, import/export, injection, validation, mobile/dark, restricted iframe and mocked GitHub publication')
