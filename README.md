@@ -9,42 +9,26 @@
 - `code-review` 进行证据驱动的代码审查，默认输出 Markdown。
 - `interactive-review` 将代码审查结果渲染为可交互 HTML，支持图表、草稿和反馈。
 
-## CLI
+## 本地使用
 
-需要脚本能力时安装一次共享 CLI：
+仓库和 npm 包尚未发布。可单独复制或链接 `skills/<名称>/`，保留子目录。各 Skill 互不依赖。交互审查需要已有的审查结果，普通 Markdown 审查无需 CLI。
 
-```sh
-npm install -g @calvingit/engineering-skills
-esk --help
-```
-
-也可以临时指定版本执行：
+Node.js 22+ 环境在仓库根目录运行以下命令。工作区通过 npm 锁定 Pele，只有使用图表的离线文档才会内嵌其脚本和许可证。
 
 ```sh
-npx @calvingit/engineering-skills@1.0.0 spec extract path/to/spec.html
+npm ci
+npm run cli -- doctor
+npm run cli -- spec validate skills/html-spec/assets/spec-template.html
+npm run cli -- spec enhance skills/html-spec/assets/spec-template.html --output /tmp/spec-preview.html
+npm run cli -- review render skills/interactive-review/example.json --output /tmp/review-preview.html
 ```
 
-CLI 源码位于 `packages/cli`。生成的 HTML 会按需内嵌所需浏览器资源，打开 HTML 时无需安装 CLI 或联网。
+在其他目录用 `node <仓库绝对路径>/packages/cli/bin/esk.mjs` 代替 `esk`。发布后才可用 `npm install -g @calvingit/engineering-skills@0.1.0` 或 `npx @calvingit/engineering-skills@0.1.0`。详见 [CLI](packages/cli/README.md)、[规格交互](skills/html-spec/interactive.md) 和[审查设计](DESIGN.md)。
 
-## 安装 Skills
+## 验证
 
-```sh
-npx skills add calvingit/engineering-skills --skill html-spec
-npx skills add calvingit/engineering-skills --skill spec-implement
-npx skills add calvingit/engineering-skills --skill code-review
-npx skills add calvingit/engineering-skills --skill interactive-review
-```
+- `npm test` 检查命令、独立 Skill 引用和 npm 包内容。
+- `npm run test:browser` 需要 Python Playwright 和 Chromium，设置 `CHROMIUM_PATH` 指向浏览器。测试使用模拟发布命令。
+- `evals/` 保留代码审查评测，包含刻意构造的缺陷样本。
 
-## 本地开发
-
-```sh
-npm install
-npm test
-node packages/cli/bin/esk.mjs --help
-```
-
-本仓库合并了 `html-spec` 与 `code-review` 的独立 Git 历史。旧仓库在迁移验证完成前继续保留。
-
-## License
-
-MIT
+两个项目的原始历史通过合并提交保留。根目录保留 html-spec 原有的 LICENSE。code-review 导入时没有独立的许可证文件，公开分发前需确认其授权范围。

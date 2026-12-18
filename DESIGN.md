@@ -65,12 +65,12 @@ Agent 将审查结果整理成 JSON。基础审查无需生成 JSON，渲染器�
 默认使用 Node.js 22+ 启动[一次性本机服务](skills/interactive-review/README.md#本地审查)，自动打开报告并等待反馈。在仓库根目录也可用以下命令生成离线示例。
 
 ```sh
-node skills/interactive-review/scripts/render.mjs skills/interactive-review/example.json review.html
+esk review render skills/interactive-review/example.json review.html
 ```
 
 用浏览器打开 `review.html`。[示例数据](skills/interactive-review/example.json)中的提交 SHA 是占位符，所有检查均为 `NOT RUN`。文末的 `--demo-dir` 命令可生成带截图和历史记录的完整示例。
 
-渲染器将校验后的数据、脚本、样式和 Pele 1.13.0（[MIT 许可](skills/interactive-review/scripts/vendor/pele/LICENSE)）及其完整许可声明打包为单个 HTML 文件，无需安装 npm 依赖，也不会自动发起网络请求。报告只显示有数据的章节，深色模式跟随系统。读者主动打开源码链接时才访问 GitHub。
+渲染器将校验后的数据、脚本、样式打包为单个 HTML 文件。图表按需嵌入 npm 依赖 Pele 1.13.0 和 MIT 许可声明。离线阅读无需安装依赖。报告只显示有数据的章节，深色模式跟随系统。读者主动打开源码链接时才访问 GitHub。
 
 ### 报告数据格式
 
@@ -121,8 +121,8 @@ node skills/interactive-review/scripts/render.mjs skills/interactive-review/exam
 ### 复审对比
 
 ```sh
-node skills/interactive-review/scripts/compare.mjs previous.json current.json with-history.json
-node skills/interactive-review/scripts/serve.mjs with-history.json
+esk review compare previous.json current.json with-history.json
+esk review serve with-history.json
 ```
 
 每轮对比须指定新的输出文件，已有路径会被拒绝。比较时要求两份报告的仓库、基线、审查范围和 `demo` 标记完全一致。变基或范围变更后应重新建立比较基准。`compare.mjs` 在 `history` 中保留最多 20 轮历史摘要，并按稳定 ID 标记本轮新增、变化、未变化和本轮未报告的问题。问题消失仍需复验原反例，脚本不会自动判断修复是否完成。
@@ -147,8 +147,8 @@ node skills/interactive-review/scripts/serve.mjs with-history.json
 
 ```sh
 gh extension install github/gh-pr-artifact
-node skills/interactive-review/scripts/publish.mjs report.json https://github.com/OWNER/REPO/pull/123 --dry-run
-node skills/interactive-review/scripts/publish.mjs report.json https://github.com/OWNER/REPO/pull/123
+esk review publish report.json https://github.com/OWNER/REPO/pull/123 --dry-run
+esk review publish report.json https://github.com/OWNER/REPO/pull/123
 ```
 
 `--dry-run` 只校验本地数据并打印计划。正式发布时，脚本通过 `gh pr view` 核对仓库和 PR 最新提交，从指定报告渲染 HTML，再调用 `gh pr-artifact publish`，使用名称 `interactive-review` 并显式指定 `--commit`。同一发布者再次使用同名会更新已有产物。
@@ -160,8 +160,8 @@ GitHub 以片段形式插入 HTML，内联脚本无法直接执行。发布脚�
 测试需要 Python 3、Python Playwright、Node.js 22+ 和 Chromium。Linux 默认浏览器路径为 `/usr/bin/chromium`，可用 `CHROMIUM_PATH` 覆盖。在仓库根目录运行第二条命令还会导出完整示例和截图。
 
 ```sh
-python skills/interactive-review/scripts/test.py
-python skills/interactive-review/scripts/test.py --demo-dir /tmp/review-demo
+python3 packages/cli/tests/review.py
+python3 packages/cli/tests/review.py --demo-dir /tmp/review-demo
 ```
 
 反馈测试通过本机回环地址验证一次性提交。离线测试通过 `set_content` 加载渲染器生成的 HTML，避开测试环境的本地文件导航限制。Chromium 对模拟界面实际截图。测试覆盖图表键盘导航、时序消息展开、状态转换与重置、截图滑块、复审对比、草稿自动保存与恢复、过期及重复数据拒绝、源码链接、恶意标签与脚本注入、无效输入、移动布局和深色模式。
