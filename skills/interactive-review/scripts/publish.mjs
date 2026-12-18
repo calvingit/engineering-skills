@@ -1,3 +1,4 @@
+import {messagesFor} from './i18n.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -19,6 +20,6 @@ try{
   // GitHub inserts the artifact as an HTML fragment. Scripts in innerHTML are inert.
   // Parse the standalone report as a document under the same scripts-only sandbox.
   const srcdoc=readFileSync(html,'utf8').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
-  writeFileSync(html,`<!doctype html><style>body{margin:0}</style><iframe title="Interactive review" sandbox="allow-scripts" style="display:block;border:0;width:100%;height:100vh" srcdoc="${srcdoc}"></iframe>`);
+  writeFileSync(html,`<!doctype html><style>body{margin:0}</style><iframe lang="${r.locale}" title="${messagesFor(r.locale).title}" sandbox="allow-scripts" style="display:block;border:0;width:100%;height:100vh" srcdoc="${srcdoc}"></iframe>`);
   console.log(gh(['pr-artifact','publish',url,html,'--name',name,'--commit',r.headSha]));
 }finally{rmSync(dir,{recursive:true,force:true})}

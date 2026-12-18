@@ -1,5 +1,6 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
+  "locale": "en",
   "demo": true,
   "repository": "example/im-client",
   "title": "Make message retries idempotent",
@@ -72,6 +73,25 @@
       "counterevidence": "A platform accessibility label would invalidate this claim."
     }
   ],
+  "flow": {
+    "nodes": [
+      {"id":"send","title":"Send A","detail":"Insert the pending message.","layer":0},
+      {"id":"done","title":"Mark sent","detail":"Reconcile the local message.","layer":1},
+      {"id":"retry","title":"Retry as B","detail":"F-001 · The first write may have succeeded.","layer":1}
+    ],
+    "edges": [
+      {"from":"send","to":"done","label":"Acknowledged"},
+      {"from":"send","to":"retry","label":"Timeout and manual retry"}
+    ]
+  },
+  "sequence": {
+    "participants": ["Client","Server"],
+    "messages": [
+      {"from":"Client","to":"Server","label":"Send A","detail":"Server stores A. The response is lost."},
+      {"from":"Client","to":"Server","label":"Retry as B","detail":"F-001 · The new ID bypasses deduplication."},
+      {"from":"Server","to":"Client","label":"Confirm B","detail":"Both messages are stored."}
+    ]
+  },
   "architecture": {
     "nodes": [
       {

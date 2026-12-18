@@ -7,17 +7,25 @@ export function validateExtras(r){
  for(const x of [...r.tour,...r.findings])if(x.source!==undefined){
   const s=x.source;require(s&&txt(s.path)&&s.path.split('/').every(p=>p&&p!=='.'&&p!=='..'&&!/[\\\x00-\x1f]/.test(p))&&integer(s.start,1,1e7)&&integer(s.end??s.start,s.start,1e7)&&['base','head'].includes(s.revision),'Invalid source reference');
  }
- if(r.architecture!==undefined){
-  const a=r.architecture;require(a&&Array.isArray(a.nodes)&&a.nodes.length>0&&a.nodes.length<=12&&Array.isArray(a.edges)&&a.edges.length<=24,'Invalid architecture size');
-  require(a.nodes.every(n=>n&&id(n.id)&&txt(n.title)&&txt(n.detail)&&integer(n.layer,0,3))&&unique(a.nodes.map(n=>n.id)),'Invalid architecture nodes');
-  const ids=new Set(a.nodes.map(n=>n.id));require(a.edges.every(e=>e&&ids.has(e.from)&&ids.has(e.to)&&e.from!==e.to&&txt(e.label)&&['added','removed','unchanged'].includes(e.change)),'Invalid architecture edges');
+ for(const key of ['architecture','flow']){
+  const a=r[key];
+  if(a===undefined)continue;
+  require(a&&Array.isArray(a.nodes)&&a.nodes.length>0&&a.nodes.length<=12&&Array.isArray(a.edges)&&a.edges.length<=24,'Invalid graph size');
+  require(a.nodes.every(n=>n&&id(n.id)&&txt(n.title)&&txt(n.detail)&&integer(n.layer,0,3))&&unique(a.nodes.map(n=>n.id)),'Invalid graph nodes');
+  const ids=new Set(a.nodes.map(n=>n.id));require(a.edges.every(e=>e&&ids.has(e.from)&&ids.has(e.to)&&e.from!==e.to&&txt(e.label)&&(key==='flow'?e.change===undefined:['added','removed','unchanged'].includes(e.change))),'Invalid graph edges');
+ }
+ if(r.sequence!==undefined){
+  const {participants, messages}=r.sequence??{};
+  require(Array.isArray(participants)&&integer(participants.length,2,8)&&participants.every(txt)&&unique(participants),'Invalid sequence participants');
+  require(Array.isArray(messages)&&integer(messages.length,1,40)&&messages.every(m=>m&&participants.includes(m.from)&&participants.includes(m.to)&&m.from!==m.to&&txt(m.label)&&txt(m.detail)),'Invalid sequence messages');
  }
  if(r.simulation!==undefined){
   const s=r.simulation;require(s&&Array.isArray(s.states)&&s.states.length>0&&s.states.length<=20&&Array.isArray(s.transitions)&&s.transitions.length<=60,'Invalid state model');
   require(s.states.every(n=>n&&id(n.id)&&txt(n.label))&&unique(s.states.map(n=>n.id)),'Invalid states');
   const ids=new Set(s.states.map(n=>n.id));require(ids.has(s.initial)&&s.transitions.every(t=>t&&ids.has(t.from)&&ids.has(t.to)&&txt(t.event)&&txt(t.explanation))&&unique(s.transitions.map(t=>JSON.stringify([t.from,t.event]))),'Invalid or ambiguous transitions');
  }
- if(r.history!==undefined){const h=r.history;require(h&&Array.isArray(h.rounds)&&h.rounds.length>0&&h.rounds.length<=20&&Array.isArray(h.changes)&&h.changes.length<=1000,'Invalid review history');require(h.rounds.every(x=>x&&/^[a-f0-9]{40}$/.test(x.headSha)&&/^[a-f0-9]{64}$/.test(x.reportId)&&['APPROVE','REQUEST CHANGES','INCONCLUSIVE'].includes(x.verdict)&&integer(x.blockers,0,10000)&&integer(x.required,0,10000)&&integer(x.passed,0,x.required))&&unique(h.rounds.map(x=>x.reportId)),'Invalid historical rounds');require(h.changes.every(x=>x&&id(x.id)&&txt(x.title)&&['new','changed','unchanged','not_reported'].includes(x.status))&&unique(h.changes.map(x=>x.id)),'Invalid finding changes');}
+ if(r.history!==undefined){const h=r.history;require(h&&Array.isArray(h.rounds)&&h.rounds.length>0&&h.rounds.length<=20&&Array.isArray(h.changes)&&h.changes.length<=1000,'Invalid review history');require(h.rounds.every(x=>x&&/^[a-f0-9]{40}$/.test(x.headSha)&&/^[a-f0-9]{64}$/.test(x.reportId)&&['APPROVE','REQUEST CHANGES','INCONCLUSIVE'].includes(x.verdict)&&integer(x.blockers,0,10000)&&integer(x.required,0,10000)&&integer(x.passed,0,x.required))&&unique(h.rounds.map(x=>x.reportId)),'Invalid historical rounds');require(h.changes.every(x=>x&&id(x.id)&&txt(x.title)&&['new','changed','unchanged','not_reported'].includes(x.status))&&unique(h.changes.map(x=>x.id)),'Invalid finding changes');
+ }
  if(r.comparisons!==undefined){
   require(Array.isArray(r.comparisons)&&r.comparisons.length<=4,'Invalid comparisons');
   let total=0;for(const c of r.comparisons){
