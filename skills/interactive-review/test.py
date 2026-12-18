@@ -24,6 +24,26 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     old=save(tmp/'old.json',prev); current=save(tmp/'current.json',report); history=tmp/'report.json';run('compare.mjs',old,current,history);report=json.loads(history.read_text()); assert [x['status'] for x in report['history']['changes']]==['changed','new'];
     out=tmp/'review.html';run('render.mjs',history,out)
     page=browser.new_page(viewport={'width':1280,'height':1000},accept_downloads=True); errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.set_content(out.read_text());assert page.locator('h1').inner_text()=='Make message retries idempotent'
+    page.select_option('#filter','open')
+    page.select_option('#action-F-001','accept_risk')
+    reason=page.locator('#reason-F-001')
+    assert reason.is_visible() and reason.evaluate('e=>e.required')
+    reason.fill('   ')
+    page.select_option('#outcome','approve')
+    assert '0 / 2' in page.inner_text('#progress')
+    assert 'Unresolved blockers: F-001.' in page.inner_text('#warning')
+    reason.press_sequentially('Time-limited exception')
+    assert reason.is_visible() and reason.input_value().endswith('exception')
+    reason.blur()
+    assert not reason.is_visible() and '1 / 2' in page.inner_text('#progress')
+    assert 'Unresolved blockers' not in page.inner_text('#warning')
+    assert 'AI verdict: REQUEST CHANGES' in page.inner_text('#warning')
+    assert 'Required evidence' in page.inner_text('#warning')
+    page.select_option('#action-F-002','defer')
+    assert page.inner_text('#count')=='0 of 2'
+    assert len(json.loads(page.input_value('#output'))['findings'])==2
+    page.select_option('#filter','all')
+    page.select_option('#action-F-002','undecided')
     page.select_option('#filter','blocking');assert page.locator('#items article:visible').count()==1;page.select_option('#action-F-001','fix');page.fill('#reason-F-001','Reproduce timeout');page.select_option('#filter','open');assert page.locator('#items article:visible').count()==1
     page.select_option('#outcome','approve');assert json.loads(page.input_value('#output'))['approvalConflict'];page.select_option('#outcome','request_changes');assert not json.loads(page.input_value('#output'))['approvalConflict'];page.locator('#select').click();assert page.locator('#output').evaluate('(e)=>e.selectionEnd===e.value.length')
     page.select_option('#filter','all');page.locator('#items details').first.click();assert page.locator('#items details').first.get_attribute('open') is not None;page.locator('#items details').first.click()
@@ -46,6 +66,8 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     assert 'Draft restored' in restore_text(json.dumps(saved))
     before=page.input_value('#output')
     assert json.loads(before)=={**saved,'approvalConflict':True}
+    assert 'Draft restored' in restore_text(json.dumps({**saved,'findings':saved['findings'][::-1]}))
+    assert page.input_value('#output')==before
     invalid_texts=['','null','[]','{"rationale":private_input}']
     for key,value in [('schemaVersion',1),('reportId','0'*64),('headSha','0'*40),
                       ('baseSha','0'*40),('repository','other/repo'),('demo',False),

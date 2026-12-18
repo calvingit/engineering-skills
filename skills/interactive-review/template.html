@@ -9,7 +9,34 @@ put('repo',r.repository+' / Pull request review');put('title',r.title);put('verd
 for(const c of r.changes){const a=el('article'), p=el('div',undefined,'pair');for(const [label,value] of [['Before',c.before],['After',c.after]]){const b=el('div',undefined,'panel');add(b,el('h3',label),el('p',value));add(p,b)}add(a,el('h3',c.title),p,el('p',c.risk,'muted'));add($('changes'),a)}
 for(const c of r.tour){const a=el('details');add(a,el('summary',c.title),el('code',c.location),el('p',c.explanation));add($('locations'),a)}
 for(const c of r.evidence){const a=el('details'), s=el('summary',c.status+' · '+c.title,c.status==='PASS'?'ok':c.status==='FAIL'?'bad':'warn');add(a,s,el('p','Type: '+c.type),el('p',c.details));if(c.output)add(a,el('pre',c.output));add($('checks'),a)}
-for(const f of r.findings){const a=el('article'), top=el('div',undefined,'row'), d=el('details'), select=el('select'), note=el('input');select.id='action-'+f.id;note.id='reason-'+f.id;note.placeholder='Reason / requested evidence';for(const v of choices){const o=el('option',v.replaceAll('_',' '));o.value=v;add(select,o)}const label=el('label','Disposition');label.htmlFor=select.id;const nl=el('label','Rationale');nl.htmlFor=note.id;add(top,el('span',f.id,'tag'),el('span',f.severity,'tag'),el('span',f.blocking?'Blocking':'Non-blocking','tag '+(f.blocking?'bad':'')));add(d,el('summary','Evidence & counterexample'),el('p',f.evidence),el('p',f.counterevidence));add(a,top,el('h3',f.title),el('code',f.location),el('p',f.impact),d,label,select,nl,note);add($('items'),a);decisions.set(f.id,{action:select,reason:note});cards.set(f.id,a);select.addEventListener('change',refresh);note.addEventListener('input',refresh)}
-function refresh(){const filter=$('filter').value;let visible=0,done=0;const dispositions=r.findings.map(f=>{const {action,reason}=decisions.get(f.id),v=action.value;const show=filter==='all'||(filter==='blocking'&&f.blocking)||(filter==='open'&&v==='undecided');cards.get(f.id).classList.toggle('hidden',!show);visible+=Number(show);done+=Number(v!=='undecided');return {findingId:f.id,action:v,reason:reason.value}});put('count',visible+' of '+r.findings.length);put('progress',done+' / '+r.findings.length+' findings decided');const outcome=$('outcome').value;const unresolved=r.findings.some(f=>f.blocking&&!(decisions.get(f.id).action.value==='accept_risk'&&decisions.get(f.id).reason.value.trim()));const missing=r.evidence.some(e=>e.required&&e.status!=='PASS');const conflict=outcome==='approve'&&(unresolved||missing||r.verdict!=='APPROVE');put('warning',conflict?'Approval conflicts with the AI verdict, unresolved blockers or required evidence. Re-evaluate before approval.':'');$('output').value=JSON.stringify({schemaVersion:1,repository:r.repository,baseSha:r.baseSha,headSha:r.headSha,demo:!!r.demo,outcome,approvalConflict:conflict,rationale:$('note').value,findings:dispositions},null,2)}
+for(const f of r.findings){const a=el('article'), top=el('div',undefined,'row'), d=el('details'), select=el('select'), note=el('input');select.id='action-'+f.id;note.id='reason-'+f.id;note.placeholder='Reason / requested evidence';for(const v of choices){const o=el('option',v.replaceAll('_',' '));o.value=v;add(select,o)}const label=el('label','Disposition');label.htmlFor=select.id;const nl=el('label','Rationale');nl.htmlFor=note.id;add(top,el('span',f.id,'tag'),el('span',f.severity,'tag'),el('span',f.blocking?'Blocking':'Non-blocking','tag '+(f.blocking?'bad':'')));add(d,el('summary','Evidence & counterexample'),el('p',f.evidence),el('p',f.counterevidence));add(a,top,el('h3',f.title),el('code',f.location),el('p',f.impact),d,label,select,nl,note);add($('items'),a);decisions.set(f.id,{action:select,reason:note});cards.set(f.id,a);select.addEventListener('change',refresh);note.addEventListener('input',refresh);note.addEventListener('blur',refresh)}
+function refresh(){
+ const filter=$('filter').value,unresolved=[];
+ let visible=0,done=0;
+ const dispositions=r.findings.map(f=>{
+  const {action,reason}=decisions.get(f.id),v=action.value;
+  const accepting=f.blocking&&v==='accept_risk';
+  const needsReason=accepting&&!reason.value.trim();
+  const pending=v==='undecided'||needsReason;
+  if(f.blocking&&(!accepting||needsReason))unresolved.push(f.id);
+  reason.required=accepting;
+  reason.placeholder=accepting?'Required to accept this risk':'Reason / requested evidence';
+  // Keep the editor mounted while typing, even after the first non-space character.
+  const editing=accepting&&document.activeElement===reason;
+  const show=filter==='all'||(filter==='blocking'&&f.blocking)||(filter==='open'&&(pending||editing));
+  cards.get(f.id).classList.toggle('hidden',!show);
+  visible+=Number(show);
+  done+=Number(!pending);
+  return {findingId:f.id,action:v,reason:reason.value};
+ });
+ put('count',visible+' of '+r.findings.length);
+ put('progress',done+' / '+r.findings.length+' findings decided');
+ const outcome=$('outcome').value,reasons=[];
+ if(r.verdict!=='APPROVE')reasons.push('AI verdict: '+r.verdict+'.');
+ if(unresolved.length)reasons.push('Unresolved blockers: '+unresolved.join(', ')+'.');
+ if(r.evidence.some(e=>e.required&&e.status!=='PASS'))reasons.push('Required evidence has not passed.');
+ const conflict=outcome==='approve'&&reasons.length>0;
+ put('warning',conflict?'Approval conflict. '+reasons.join(' '):'');
+ $('output').value=JSON.stringify({schemaVersion:1,repository:r.repository,baseSha:r.baseSha,headSha:r.headSha,demo:!!r.demo,outcome,approvalConflict:conflict,rationale:$('note').value,findings:dispositions},null,2)}
 for(const id of ['filter','outcome'])$(id).addEventListener('change',refresh);$('note').addEventListener('input',refresh);refresh();
 </script></body></html>
