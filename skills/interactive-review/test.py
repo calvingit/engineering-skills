@@ -88,6 +88,22 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     preview.locator('#outcome').select_option('request_evidence')
     draft=json.loads(preview.locator('#output').input_value())
     assert draft['rationale']=='Preview check' and draft['outcome']=='request_evidence'
+    # srcdoc fragments resolve against the parent URL. Navigation must retain the draft.
+    for target in ['overview','behavior','architecture','simulation','visual-diff','tour','evidence','findings','decision']:
+        section=preview.locator('#'+target)
+        label=section.locator('h2').first.inner_text()
+        preview.get_by_role('navigation').get_by_role('button',name={'behavior':'Behavior','evidence':'Evidence','decision':'Decision'}.get(target,label),exact=True).click(timeout=3000)
+        assert section.evaluate('(e)=>e===document.activeElement && e.getBoundingClientRect().top<innerHeight && e.getBoundingClientRect().bottom>0')
+    assert json.loads(preview.locator('#output').input_value())==draft
+    assert preview.get_by_text('Download JSON',exact=True).count()==0
+    preview.locator('#select').click()
+    selected='e=>e===document.activeElement && e.selectionStart===0 && e.selectionEnd===e.value.length && e.value.length>0'
+    assert preview.locator('#output').evaluate(selected)
+    preview.locator('#locations summary').first.click()
+    preview.get_by_role('button',name='Select source URL').first.click()
+    field=preview.locator('#locations input[readonly]').first
+    assert field.evaluate(selected)
+    assert field.input_value()==page.locator('.source-link').first.get_attribute('href')
     assert draft['reportId']==json.loads(page.input_value('#output'))['reportId']
     assert not errors,errors
     browser.close();print('PASS: Chromium review interactions, graph, model, visual diff, history, import/export, injection, validation, mobile/dark, restricted iframe and mocked GitHub publication')

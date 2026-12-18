@@ -1,5 +1,6 @@
 /* Runs after the base renderer; report data is rendered only as text or validated raster images. */
 (()=>{
+ const embedded=document.URL==='about:srcdoc';
  const sections=el('div');sections.id='visuals';$('behavior').after(sections);
  const section=(id,title,description)=>{const s=el('section');s.id=id;add(s,el('h2',title),el('p',description,'muted'));add(sections,s);const link=el('a',title);link.href='#'+id;document.querySelector('nav').insertBefore(link,document.querySelector('nav a[href="#tour"]'));return s};
  const sv=(tag,attrs={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n};
@@ -31,10 +32,40 @@
   for(const c of r.comparisons){const a=el('article'),stage=el('div',undefined,'compare-stage'),before=el('img'),after=el('img',undefined,'after-image'),line=el('div',undefined,'divider'),range=el('input',undefined,'compare-range'),labels=el('div',undefined,'row compare-labels'),caption=el('p',c.details,'muted');before.src=c.before;before.alt='Before: '+c.title;after.src=c.after;after.alt='After: '+c.title;range.type='range';range.min=0;range.max=100;range.value=50;range.setAttribute('aria-label','Before / after split: '+c.title);const update=()=>{after.style.clipPath='inset(0 0 0 '+range.value+'%)';line.style.left=range.value+'%'};range.addEventListener('input',update);add(stage,before,after,line);add(labels,el('span','Before'),el('span','After'));add(a,el('h3',c.title),el('span',c.kind==='capture'?'Reported capture':'Illustration','tag'),stage,labels,range,caption);if(c.kind==='capture')add(a,el('p','Environment: '+c.environment),el('p','Provenance: '+c.provenance));add(s,a);update();const check=()=>{if(!before.complete||!after.complete)return;if(!before.naturalWidth||!after.naturalWidth||before.naturalWidth!==after.naturalWidth||before.naturalHeight!==after.naturalHeight){stage.classList.add('mismatch');range.disabled=true;caption.textContent=c.details+' — Images failed to load or have unequal dimensions; split comparison disabled.'}};for(const img of [before,after]){img.addEventListener('load',check);img.addEventListener('error',check)}check()}
  }
  if(r.history){const s=section('history','Review history','Reports are compared by stable finding ID. An absent finding is not proof that it was resolved.');const rounds=el('ul',undefined,'history-list');for(const h of r.history.rounds)add(rounds,el('li',h.headSha.slice(0,7)+' · '+h.verdict+' · '+h.blockers+' blockers · '+h.passed+'/'+h.required+' required checks passed · '+h.reportId.slice(0,8)));add(rounds,el('li','Current · '+r.headSha.slice(0,7)+' · '+r.verdict+' · '+r.findings.filter(f=>f.blocking).length+' blockers · '+r.evidence.filter(e=>e.required&&e.status==='PASS').length+'/'+r.evidence.filter(e=>e.required).length+' required checks passed'));add(s,rounds);const list=el('ul',undefined,'history-list');for(const c of r.history.changes)add(list,el('li',c.id+' · '+c.status.replaceAll('_',' ')+' · '+c.title));if(!r.history.changes.length)add(list,el('li','No findings in either compared report.'));add(s,list)}
- const source=(x,host)=>{if(!x.source||r.demo)return;const s=x.source,sha=s.revision==='base'?r.baseSha:r.headSha,link=el('a','Open '+s.revision+' source · '+s.path+':'+s.start,'source-link');link.href='https://github.com/'+r.repository.split('/').map(encodeURIComponent).join('/')+'/blob/'+sha+'/'+s.path.split('/').map(encodeURIComponent).join('/')+'#L'+s.start+(s.end&&s.end!==s.start?'-L'+s.end:'');link.target='_blank';link.rel='noopener noreferrer';add(host,link)};
+ const source=(x,host)=>{
+  if(!x.source||r.demo)return;
+  const s=x.source,sha=s.revision==='base'?r.baseSha:r.headSha;
+  const path=s.path.split('/').map(encodeURIComponent).join('/');
+  const lines='#L'+s.start+(s.end&&s.end!==s.start?'-L'+s.end:'');
+  const url='https://github.com/'+r.repository.split('/').map(encodeURIComponent).join('/')+'/blob/'+sha+'/'+path+lines;
+  if(!embedded){
+   const link=el('a','Open '+s.revision+' source · '+s.path+':'+s.start,'source-link');
+   link.href=url;link.target='_blank';link.rel='noopener noreferrer';add(host,link);return;
+  }
+  const field=el('input'),select=el('button','Select source URL');
+  field.readOnly=true;field.value=url;field.setAttribute('aria-label',s.path+' source URL');
+  select.addEventListener('click',()=>{field.focus();field.select()});
+  add(host,field,select,el('p','Copy the selected URL and paste it into a new tab.','muted'));
+ };
+ if(embedded){
+  // Fragment URLs in srcdoc resolve against the host. Keep navigation in this document.
+  for(const link of document.querySelectorAll('nav a[href^="#"]')){
+   const target=$(link.hash.slice(1)),button=el('button',link.textContent);
+   target.tabIndex=-1;
+   button.addEventListener('click',()=>{
+    if(target.id==='decision')target.scrollTop=0;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+   });
+   link.replaceWith(button);
+  }
+  $('select').after(el('p','Downloads are unavailable in this preview. Select feedback, then copy (Ctrl/Cmd+C) and save as review-feedback.json.','muted'));
+ }
  r.tour.forEach((x,i)=>source(x,$('locations').children[i]));r.findings.forEach(x=>source(x,cards.get(x.id)));
  const draft=el('details',undefined,'draft-tools'),input=el('textarea'),restore=el('button','Restore feedback'),download=el('button','Download JSON'),msg=el('p');input.setAttribute('aria-label','Paste saved feedback JSON');input.placeholder='Paste feedback for this exact report';msg.setAttribute('role','status');
  restore.addEventListener('click',()=>{try{const d=JSON.parse(input.value);if(!d||d.schemaVersion!==2||d.reportId!==r.reportId||d.repository!==r.repository||d.headSha!==r.headSha||d.baseSha!==r.baseSha||d.demo!==!!r.demo)throw Error('Feedback belongs to another report or revision');if(![...$('outcome').options].some(o=>o.value===d.outcome)||typeof d.rationale!=='string'||!Array.isArray(d.findings)||d.findings.length!==decisions.size||new Set(d.findings.map(f=>f.findingId)).size!==decisions.size||!d.findings.every(f=>f&&decisions.has(f.findingId)&&choices.includes(f.action)&&typeof f.reason==='string'))throw Error('Invalid or incomplete feedback');for(const f of d.findings){const controls=decisions.get(f.findingId);controls.action.value=f.action;controls.reason.value=f.reason}$('outcome').value=d.outcome;$('note').value=d.rationale;$('filter').value='all';refresh();msg.textContent='Draft restored. Approval conflicts were recalculated.'}catch(e){msg.textContent='Restore rejected: '+e.message}});
  download.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([$('output').value],{type:'application/json'})),link=el('a');link.href=url;link.download='review-feedback.json';add(document.body,link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);msg.textContent='Download requested. If blocked by the host, select and copy the feedback instead.'});
- add(draft,el('summary','Restore / export draft'),el('p','No automatic storage. Feedback is bound to the exact report, not just its commit.','muted'),input,restore,download,msg);add($('decision'),draft);
+ add(draft,el('summary',embedded?'Restore draft':'Restore / export draft'),el('p','No automatic storage. Feedback is bound to the exact report, not just its commit.','muted'),input,restore);
+ if(!embedded)add(draft,download);
+ add(draft,msg);add($('decision'),draft);
 })();
