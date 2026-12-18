@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "html-spec",
+  "name": "engineering-skills",
   "version": "1.0.0",
-  "description": "把需求澄清与按规格实施分到两个 Skill（html-spec、spec-implement）：产出可离线评审、带 R#/AC# 编号的 HTML 需求规格，并按已确认规格拆片实施、逐条记录验收证据。",
+  "description": "需求澄清、规格实施、代码审查与交互评审",
   "author": {
     "name": "calvingit"
   },
-  "homepage": "https://github.com/calvingit/html-spec",
-  "repository": "https://github.com/calvingit/html-spec",
+  "homepage": "https://github.com/calvingit/engineering-skills",
+  "repository": "https://github.com/calvingit/engineering-skills",
   "keywords": [
     "skills",
     "requirements",
@@ -18,16 +18,16 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "HTML Spec",
-        "shortDescription": "需求规格与按规格实施",
-        "longDescription": "先调查现状、访谈并用可操作原型确认需求，产出可离线评审的 spec.html；实施侧按已确认规格写技术方案、拆成可独立验证的切片，逐条记录验收证据。",
+        "displayName": "Engineering Skills",
+        "shortDescription": "需求澄清、规格实施、代码审查与交互评审",
+        "longDescription": "需求澄清、规格实施、代码审查与交互评审",
         "developerName": "calvingit",
         "category": "Developer Tools",
         "capabilities": [
           "Read",
           "Write"
         ],
-        "websiteURL": "https://github.com/calvingit/html-spec",
+        "websiteURL": "https://github.com/calvingit/engineering-skills",
         "defaultPrompt": [
           "用 html-spec 为当前需求写一份可评审的规格",
           "按已确认规格实施并逐项核对验收结果"

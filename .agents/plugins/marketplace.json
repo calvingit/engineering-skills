@@ -1,12 +1,12 @@
 {
-  "name": "html-spec",
+  "name": "engineering-skills",
   "interface": {
-    "displayName": "HTML Spec 插件",
-    "shortDescription": "需求规格与按规格实施的 Skills"
+    "displayName": "Engineering Skills 插件",
+    "shortDescription": "需求澄清、规格实施、代码审查与交互评审"
   },
   "plugins": [
     {
-      "name": "html-spec",
+      "name": "engineering-skills",
       "source": {
         "source": "local",
         "path": "./"
@@ -17,7 +17,7 @@
       },
       "category": "Productivity",
       "interface": {
-        "displayName": "HTML Spec"
+        "displayName": "Engineering Skills"
       },
       "version": "1.0.0"
     }

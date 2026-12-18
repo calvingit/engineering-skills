@@ -1,13 +1,13 @@
 {
-  "name": "html-spec",
-  "displayName": "HTML Spec",
+  "name": "engineering-skills",
+  "displayName": "Engineering Skills",
   "version": "1.0.0",
-  "description": "把需求澄清与按规格实施分到两个 Skill（html-spec、spec-implement）：产出可离线评审、带 R#/AC# 编号的 HTML 需求规格，并按已确认规格拆片实施、逐条记录验收证据。",
+  "description": "需求澄清、规格实施、代码审查与交互评审",
   "author": {
     "name": "calvingit"
   },
-  "homepage": "https://github.com/calvingit/html-spec",
-  "repository": "https://github.com/calvingit/html-spec",
+  "homepage": "https://github.com/calvingit/engineering-skills",
+  "repository": "https://github.com/calvingit/engineering-skills",
   "keywords": [
     "skills",
     "requirements",
