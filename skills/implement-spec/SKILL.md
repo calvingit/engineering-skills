@@ -1,5 +1,5 @@
 ---
-name: spec-implement
+name: implement-spec
 description: 手动调用。根据已确认的 HTML、Markdown 等需求规格设计技术方案，拆分实施切片，编写代码并逐项验收。也可从已有进度继续实施或复核验收结果。
 disable-model-invocation: true
 ---

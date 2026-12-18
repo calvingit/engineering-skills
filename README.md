@@ -5,7 +5,7 @@
 ## Skills
 
 - `html-spec` 调查现状、访谈并产出带 `R#` / `AC#` 编号的可离线需求规格。
-- `spec-implement` 按已确认规格制定方案、实施并记录逐项验收证据。
+- `implement-spec` 按已确认规格制定方案、实施并记录逐项验收证据。
 - `code-review` 进行证据驱动的代码审查，默认输出 Markdown。
 - `interactive-review` 将代码审查结果渲染为可交互 HTML，支持图表、草稿和反馈。
 

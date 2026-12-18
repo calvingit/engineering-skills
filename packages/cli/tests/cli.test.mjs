@@ -69,7 +69,7 @@ test('validate and enhance reject the same malformed interactive specs',context=
 });
 
 test('individual Skill links resolve without sibling directories',context=>{
-  for(const name of ['html-spec','spec-implement','code-review','interactive-review']){
+  for(const name of ['html-spec','implement-spec','code-review','interactive-review']){
     const dir=join(temp(context),name);
     cpSync(join(root,'skills',name),dir,{recursive:true});
     for(const file of ['SKILL.md','README.md']){
