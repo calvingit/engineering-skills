@@ -61,6 +61,102 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     assert '已恢复草稿' in chinese.inner_text('#draft-status')
     assert chinese.input_value('#output')==draft
     chinese.close()
+    with subprocess.Popen(['node',str(scripts/'serve.mjs'),str(zh_path),'--no-open'],
+                          stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as first_server:
+        try:
+            first_url=first_server.stderr.readline().strip()
+            tab=browser.new_page()
+            tab.goto(first_url)
+            tab.fill('#note','上轮草稿 </script> __REVIEW_DATA__')
+            tab.select_option('#action-F-001','defer')
+            tab.get_by_text('草稿已自动保存到本机。').wait_for(timeout=4000)
+            draft_file=next(tmp.glob('zh.*.draft.json'))
+            assert draft_file.stat().st_mode & 0o077==0
+            assert not (tmp/'zh.feedback.json').exists()
+            tab.close()
+        finally:
+            first_server.terminate()
+    target=tmp/'zh.feedback.json'
+    with subprocess.Popen(['node',str(scripts/'serve.mjs'),str(zh_path),'--no-open'],
+                          stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as server:
+        try:
+            url=server.stderr.readline().strip()
+            assert url.startswith('http://127.0.0.1:'),url
+            live=browser.new_page()
+            live.goto(url)
+            assert live.input_value('#note')=='上轮草稿 </script> __REVIEW_DATA__'
+            assert live.input_value('#action-F-001')=='defer'
+            assert '已恢复草稿' in live.inner_text('#draft-status')
+            stale=browser.new_page()
+            stale.goto(url)
+            stale_editor=browser.new_page()
+            stale_editor.goto(url)
+            live.select_option('#outcome','approve')
+            live.fill('#note','保留理由')
+            live.select_option('#action-F-001','fix')
+            expected=json.loads(live.input_value('#output'))
+            assert expected['approvalConflict'] and '未解决的阻塞问题' in live.inner_text('#warning')
+            origin=live.evaluate('location.origin')
+            def post(data,source=origin):
+                return live.request.post(url+'feedback',data=data,headers={'Origin':source}).status
+            assert expected['schemaVersion']==1
+            assert post(dict(expected,schemaVersion=2))==400
+            assert post(expected,'https://example.org')==403
+            assert post(dict(expected,reportId='stale'))==400
+            assert post(dict(expected,findings=expected['findings'][:1]*2))==400
+            assert post(dict(expected,rationale='x'*1048577))==413
+            live.get_by_text('草稿已自动保存到本机。').wait_for(timeout=4000)
+            assert live.request.post(url+'draft',data=dict(expected,rationale='stale'),
+                headers={'Origin':origin,'If-Match':'"0"'}).status==412
+            assert post(expected)==412
+            stale.click('#send')
+            stale.get_by_text('其他页面已保存新版草稿',exact=False).wait_for(timeout=4000)
+            assert stale.locator('#send').is_disabled() and stale.inner_text('#send')=='发送反馈'
+            assert json.loads(stale.input_value('#output'))['rationale'].startswith('上轮草稿')
+            stale_editor.fill('#note','旧页面继续编辑')
+            stale_editor.fill('#reason-F-001','不允许跳过版本检查')
+            stale_editor.get_by_text('其他页面已保存新版草稿',exact=False).wait_for(timeout=4000)
+            assert stale_editor.locator('#send').is_disabled()
+            assert '旧页面继续编辑' in stale_editor.input_value('#output')
+            stale.close()
+            stale_editor.close()
+            assert json.loads(draft_file.read_text())==dict(expected,draft=True)
+            assert not target.exists()
+            target.write_text('existing')
+            live.locator('#decision').get_by_role('button',name='发送反馈',exact=True).click()
+            live.locator('#decision').get_by_role('button',name='重试').wait_for()
+            assert target.read_text()=='existing'
+            assert json.loads(draft_file.read_text())==dict(expected,draft=True)
+            live.reload()
+            assert json.loads(live.input_value('#output'))==expected
+            target.rename(tmp/'existing')
+            live.evaluate("""() => {
+                const original=window.fetch;
+                window.fetch=async(url,opts)=>{
+                    const response=await original(url,{...opts,body:JSON.stringify({...JSON.parse(opts.body),approvalConflict:false})});
+                    if(url==='./draft'&&!window.releaseDraft){
+                        await new Promise(resolve=>{window.releaseDraft=resolve});
+                    }
+                    return response;
+                };
+            }""")
+            live.fill('#note','等待自动保存回执')
+            live.wait_for_function('!!window.releaseDraft')
+            live.fill('#note','最后一次输入')
+            expected['rationale']='最后一次输入'
+            live.locator('#send').click()
+            assert not target.exists()
+            live.evaluate('window.releaseDraft()')
+            sent=live.get_by_role('button',name='✓ 已发送')
+            sent.wait_for(timeout=5000)
+            assert sent.is_disabled() and live.locator('#note').is_disabled()
+            stdout,stderr=server.communicate(timeout=5)
+            assert server.returncode==0 and json.loads(stdout)==json.loads(target.read_text())==expected,stderr
+            assert not draft_file.exists()
+            live.close()
+            run('serve.mjs',zh_path,'--no-open',ok=False)
+        finally:
+            if server.poll() is None:server.kill()
     themed=browser.new_page(color_scheme='dark')
     themed.goto(out.as_uri())
     def check_theme(tab,choice,scheme):
@@ -362,4 +458,4 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     assert not network,network
     assert not offline_errors,offline_errors
     offline.close()
-    browser.close();print('PASS: Chromium offline Pele diagrams, interactions, security, graph, model, visual diff, history, feedback, validation, mobile/dark, restricted iframe and mocked GitHub publication')
+    browser.close();print('PASS: concurrent drafts, one-shot HTTP feedback, Chromium offline Pele diagrams, interactions, security, graph, model, visual diff, history, feedback, validation, mobile/dark, restricted iframe and mocked GitHub publication')
