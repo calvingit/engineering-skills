@@ -1,7 +1,5 @@
-import {stripGenerated} from './markers.mjs';
-
 export function extractSpec(source, file, sectionId) {
-  const html = stripGenerated(source)
+  const html = source
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
 
@@ -85,16 +83,26 @@ export function extractSpec(source, file, sectionId) {
   }
 
   const title = toText(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? '');
-  const meta = toText(/<[^>]+class=["'][^"']*\bmeta\b[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(html)?.[1] ?? '');
+  const metaBlock = /<([\w-]+)\b[^>]*\sclass=["'][^"']*\bmeta\b[^"']*["'][^>]*>([\s\S]*?)<\/\1>/i.exec(html);
+  const meta = toText(metaBlock?.[2] ?? '');
   const problems = [];
+  if (!/<html\b[^>]*\slang\s*=\s*(["'])(zh-CN|en)\1/i.test(html)) problems.push('缺少有效的文档语言');
+  const metaRevision = /\bdata-revision=["']([1-9]\d*)["']/i.exec(metaBlock?.[0] ?? '')?.[1];
+  const metaStatus = /\bdata-status=["'](draft|confirmed)["']/i.exec(metaBlock?.[0] ?? '')?.[1];
+  const metaDate = /<time\b[^>]*\bdatetime=["'](\d{4}-\d{2}-\d{2})["']/i.exec(metaBlock?.[2] ?? '')?.[1];
+  if (!title || !meta || !metaRevision || !metaStatus || !metaDate) problems.push('缺少完整的规格元信息（data-status、data-revision、time[datetime]）');
+  if (!/<\/body\s*>\s*(?:<\/html\s*>)?\s*$/i.test(html)) problems.push('缺少 body 结束标签');
   const requirements = [], acceptance = [];
   if (!reqIds.length || !acIds.length) problems.push('缺少需求或验收项');
   const UNRELIABLE = '（截取异常，见文末检查）';
 
   const out = [`# ${title || file}`, meta && `> ${meta}`, '', '## 需求', ''];
+  const acceptanceLinks = new Map();
   for (const id of reqIds) {
-    const { text, error } = extract(id);
+    const { fragment, text, error } = extract(id);
     if (error) problems.push(`${id}：${error}。请直接阅读规格原文。`);
+    const links = [...(fragment ?? '').matchAll(/\shref=["']#(AC\d+)["']/g)].map(m => m[1]);
+    acceptanceLinks.set(id, new Set(links));
     requirements.push({id,text,error});
     out.push(`### ${id}`, error ? UNRELIABLE : text, '');
   }
@@ -116,6 +124,11 @@ export function extractSpec(source, file, sectionId) {
     out.push(`- ${text.replace(/\n/g, ' ')}`);
   }
 
+  for (const {id, refs} of acceptance) {
+    for (const [requirement, links] of acceptanceLinks) {
+      if (links.has(id) !== refs.includes(requirement)) problems.push(requirement+' 与 '+id+' 的双向链接不一致');
+    }
+  }
   const idSet = new Set(ids);
   const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
   if (dup.length) problems.push(`重复的 id：${[...new Set(dup)].join('、')}`);
@@ -131,6 +144,6 @@ export function extractSpec(source, file, sectionId) {
   return {
     text: out.join('\n'),
     summary: out.slice(out.indexOf('## 检查')).join('\n'),
-    data: {title,meta,requirements,acceptance,sections,problems}
+    data: {title,meta,status:metaStatus,revision:metaRevision,date:metaDate,requirements,acceptance,sections,problems}
   };
 }

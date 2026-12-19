@@ -4,110 +4,183 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>筛选项排序 · 需求规格示例</title>
-  <style>
-    * { box-sizing: border-box; }
-    :root { color-scheme: light; --bg: #fff; --panel: #f6f8fa; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --accent: #0969da; }
-    :root[data-theme="dark"] { color-scheme: dark; --bg: #0d1117; --panel: #151b23; --fg: #e6edf3; --muted: #9198a1; --line: #30363d; --accent: #4493f8; }
-    body { margin: auto; max-width: 76rem; padding: 2rem 5%; color: var(--fg); background: var(--bg); font: 1rem/1.75 system-ui, sans-serif; }
-    h1, h2, h3 { line-height: 1.4; margin-bottom: .5rem; }
-    h1 { font-size: 1.65rem; }
-    h2 { font-size: 1.2rem; margin-top: 2rem; }
-    h3, button { font-size: 1rem; }
-    nav, .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-    a { color: var(--accent); text-underline-offset: .2em; }
-    article, details, figure { background: var(--panel); border: 1px solid var(--line); padding: 1rem; margin: .8rem 0; border-radius: .6rem; }
-    article h3 { margin-top: 0; }
-    article p, details p { margin-bottom: 0; }
-    summary, button { cursor: pointer; }
-    button { color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; }
-    footer, .meta { color: var(--muted); font-size: .9rem; }
-    :target { outline: 2px solid var(--accent); outline-offset: .25rem; }
-    [id] { scroll-margin-top: 1rem; }
-  </style>
+<script>
+const themeKey='engineering-skills.spec.theme', systemDark=matchMedia('(prefers-color-scheme: dark)');
+let theme='system';
+try{
+ const saved=localStorage.getItem(themeKey);
+ if(saved==='light'||saved==='dark')theme=saved;
+}catch(error){if(error.name!=='SecurityError')throw error}
+function applyTheme(){
+ document.documentElement.dataset.theme=theme==='system'?(systemDark.matches?'dark':'light'):theme;
+}
+applyTheme();
+systemDark.addEventListener('change',applyTheme);
+</script>
+<style>
+#theme{display:flex;margin:0 0 0 auto;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+#theme label{position:relative;display:grid;place-items:center;margin:0;width:34px;height:30px;cursor:pointer;color:var(--muted)}
+#theme input{position:absolute;inset:0;margin:0;height:100%;opacity:0;cursor:pointer}
+#theme svg{padding:6px;border-radius:5px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#theme label:hover svg{background:var(--panel);color:var(--fg)}
+#theme input:checked+svg{background:var(--accent);color:var(--bg)}
+#theme input:focus-visible+svg{outline:2px solid var(--accent);outline-offset:1px}
+:root {color-scheme:light; --bg:#fff; --panel:#f6f8fa; --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --accent:#0969da; --ok:#116329; --warn:#805500; --bad:#b42324; --gutter:max(20px, (100vw - 1140px) / 2); scroll-padding-top:4.5rem}
+:root[data-theme="dark"] {color-scheme:dark; --bg:#0d1117; --panel:#151b23; --fg:#e6edf3; --muted:#a1aab6; --line:#30363d; --accent:#62aaff; --ok:#56d364; --warn:#e3b341; --bad:#ff8581}
+* {box-sizing:border-box}
+body {margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 system-ui,sans-serif; overflow-wrap:anywhere}
+header {padding:16px var(--gutter) 20px; background:var(--panel); border-bottom:1px solid var(--line)}
+.row,.meta {display:flex; align-items:center; gap:12px; color:var(--muted); font-size:14px}
+.meta {flex-wrap:wrap; margin:0}
+.status {color:var(--warn); background:color-mix(in srgb,currentColor 11%,transparent); padding:1px 10px; border-radius:2em; font-weight:600}
+.confirmed {color:var(--ok)}
+h1,h2,h3 {line-height:1.4}
+h1 {font-size:1.5rem; font-weight:600; margin:6px 0 10px}
+h2 {font-size:1.2rem; margin:0 0 14px}
+h3 {font-size:1rem; margin:0 0 6px}
+p {margin:6px 0; max-width:52rem}
+a {color:var(--accent); text-underline-offset:.22em}
+.muted,small,figcaption {font-size:.9rem; color:var(--muted)}
+nav {position:sticky; top:0; z-index:2; display:flex; overflow-x:auto; gap:24px; padding:0 var(--gutter); background:var(--bg); border-bottom:1px solid var(--line)}
+nav a {padding:12px 0 10px; white-space:nowrap; color:var(--fg); text-decoration:none; border-bottom:2px solid transparent; font-size:.94rem}
+nav a:hover,nav [aria-current] {color:var(--accent)}
+nav [aria-current] {border-color:currentColor}
+main {max-width:1180px; padding:24px 20px 48px; margin:auto}
+section + section {margin-top:28px; padding-top:24px; border-top:1px solid var(--line)}
+.grid {display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
+figure {margin:0; border-radius:10px; padding:18px; background:var(--panel); border:1px solid var(--line)}
+figcaption {margin-top:10px}
+article {padding:12px 0}
+article + article {border-top:1px dashed var(--line)}
+article small {display:flex; flex-wrap:wrap; gap:10px}
+article:target,tr:target {background:color-mix(in srgb,var(--accent) 9%,var(--bg))}
+table {width:100%; text-align:left; border-collapse:collapse; font-size:.94rem}
+th,td {padding:12px; vertical-align:top; border-bottom:1px solid var(--line)}
+thead {background:var(--panel)}
+tbody th,td:last-child {white-space:nowrap}
+@media (max-width:680px) {
+  :root {--gutter:16px}
+  main {padding:20px 16px 36px}
+  nav {gap:18px}
+  h1 {font-size:1.35rem}
+  .checks,.checks tbody {display:block}
+  .checks thead {position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
+  .checks tr {display:grid; grid-template-columns:1fr auto; gap:5px; border-bottom:1px solid var(--line); padding:12px 0}
+  .checks th,.checks td {border:0; padding:0}
+  .checks td {grid-column:1 / -1}
+  .checks td:last-child {grid-area:1 / 2}
+  .checks td:nth-child(2) {color:var(--muted)}
+}
+@media print {
+  nav,#theme {display:none}
+  figure,article,tr {break-inside:avoid}
+}
+</style>
 </head>
 <body>
-  <header>
-    <p class="meta">需求规格示例 · 修订 1 · 草稿 · YYYY-MM-DD</p>
-    <h1>调整会话筛选项的顺序</h1>
-    <p>客服希望把常用筛选项放到最前面，下次进入会话列表时仍能按保存的顺序查看。</p>
-    <nav aria-label="规格目录">
-      <a href="#requirements">功能需求</a>
-      <a href="#prototype">交互原型</a>
-      <a href="#acceptance">验收标准</a>
-      <a href="#decisions">决策与依据</a>
-    </nav>
-  </header>
-  <main>
-    <details open id="context">
-      <summary>现状与依据</summary>
-      <p>当前筛选项按固定顺序显示，用户无法调整（代码推断，未实际复现）。依据：筛选栏的默认顺序列表，示例中省略具体位置。</p>
-      <p>本次只讨论同一账号在本机调整筛选项顺序的行为。跨设备同步是否纳入本次范围，仍需确认。</p>
-    </details>
+<header>
+  <div class="row">
+    <span>会话管理 / 需求规格示例</span>
+<fieldset id="theme" aria-label="主题">
+<label title="浅色"><input type="radio" name="theme" value="light" aria-label="浅色"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></label>
+<label title="深色"><input type="radio" name="theme" value="dark" aria-label="深色"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z"/></svg></label>
+<label title="跟随系统"><input type="radio" name="theme" value="system" aria-label="跟随系统"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg></label>
+</fieldset></div>
+<script>
+const themePicker=document.getElementById('theme');
+themePicker.querySelector('[value="'+theme+'"]').checked=true;
+themePicker.addEventListener('change',event=>{
+ theme=event.target.value;
+ applyTheme();
+ try{
+  if(theme==='system')localStorage.removeItem(themeKey);
+  else localStorage.setItem(themeKey,theme);
+ }catch(error){
+  // Sandboxed reports and full storage still support switching for this page.
+  if(!['SecurityError','QuotaExceededError'].includes(error.name))throw error;
+ }
+});
+</script>
+  <h1>调整会话筛选项的顺序</h1>
+    <p class="meta" data-status="draft" data-revision="1"><span class="status">草稿</span> 修订 1 <time datetime="2026-12-19">YYYY-MM-DD</time></p>
+</header>
+<nav aria-label="规格目录">
+  <a href="#overview">需求概述</a>
+  <a href="#comparison">顺序对比</a>
+  <a href="#requirements">功能需求</a>
+  <a href="#acceptance">验收标准</a>
+  <a href="#decisions">待确认事项</a>
+</nav>
+<main>
+  <section>
+    <h2 id="overview">需求概述</h2>
+    <p>客服每天先看未读消息，希望将「未读」放在最前面，下次进入会话列表时仍能按保存的顺序查看。</p>
+    <p class="muted">示例场景仅涉及同一账号在本机的操作。</p>
+  </section>
+  <section>
+    <h2 id="comparison">顺序对比</h2>
+    <div class="grid">
+      <figure><h3>调整前</h3>全部　→　待回复　→　未读<figcaption>保存被明确拒绝后，建议恢复到此顺序。</figcaption></figure>
+      <figure><h3>将「未读」置顶后</h3><strong>未读</strong>　→　全部　→　待回复<figcaption>保存成功后，再次进入时沿用此顺序。</figcaption></figure>
+    </div>
+  </section>
+  <section>
     <h2 id="requirements">功能需求</h2>
     <article id="R1">
       <h3>R1　调整并保存顺序</h3>
-      <p>客服可将选中的筛选项置顶，预览新顺序。保存成功后，再次进入列表时沿用新顺序。</p>
+      <p>客服可以置顶筛选项并预览。保存成功后，同一账号在本机再次进入列表时沿用新顺序。</p>
+      <small>关联验收 <a href="#AC1">AC1</a> <a href="#AC2">AC2</a></small>
     </article>
     <article id="R2">
-      <h3>R2　服务端明确拒绝保存后恢复顺序</h3>
-      <p>服务端明确拒绝保存时，列表恢复到上次保存的顺序，并提示用户保存失败。</p>
+      <h3>R2　明确拒绝后恢复顺序（待确认）</h3>
+      <p>建议在服务端明确拒绝保存时恢复到上次保存的顺序，提示「保存失败」，避免用户误以为调整已生效。</p>
+      <small>关联验收 <a href="#AC3">AC3</a> <a href="#AC4">AC4</a></small>
     </article>
-
-    <h2 id="prototype">交互原型</h2>
-    <figure>
-      <figcaption>试着把「未读」置顶，再分别模拟保存成功和明确拒绝。刷新页面可重置示例。</figcaption>
-      <p>原顺序　全部 → 待回复 → 未读</p>
-      <p aria-live="polite" id="preview">当前顺序　全部 → 待回复 → 未读</p>
-      <div class="actions">
-        <button type="button" id="move">将「未读」置顶</button>
-        <button type="button" id="save" disabled>模拟保存成功</button>
-        <button type="button" id="reject" disabled>模拟明确拒绝</button>
-      </div>
-    </figure>
+  </section>
+  <section>
     <h2 id="acceptance">验收标准</h2>
-    <ul>
-      <li id="AC1">AC1 · <a href="#R1">R1</a>　选择任一不在首位的筛选项并置顶，列表立即将它移到首位。</li>
-      <li id="AC2">AC2 · <a href="#R1">R1</a>　保存成功后，同一账号在本机重新进入列表，筛选项顺序与保存时一致。</li>
-      <li id="AC3">AC3 · <a href="#R2">R2</a>　服务端明确拒绝保存时，列表恢复到上次保存的顺序。</li>
-      <li id="AC4">AC4 · <a href="#R2">R2</a>　服务端明确拒绝保存时，页面提示「保存失败」。</li>
-    </ul>
-    <h2 id="decisions">决策与依据</h2>
-    <p>模板采用的做法是：服务端明确拒绝保存时恢复原顺序，以免用户误以为调整已生效。实际项目需由用户确认，并核实接口能否区分明确拒绝和请求超时。</p>
-    <details open id="open-items">
-      <summary>待确认事项</summary>
-      <section data-question="Q1" data-question-type="choice" data-required="true">
-        <p>Q1 请求超时时，无法确定服务端是否已保存新顺序。此时如何显示列表会影响 R2 的适用范围。</p>
-        <ul>
-          <li data-choice="A">恢复原顺序</li>
-          <li data-choice="B">保留调整结果，允许重试</li>
-          <li data-choice="C">重新查询服务端状态</li>
-        </ul>
-      </section>
-      <section data-question="Q2" data-question-type="text" data-required="false">
-        <p>Q2 请补充最常调整筛选顺序的使用场景，便于选择原型演示路径。可选，不影响本轮定稿。</p>
-      </section>
-    </details>
-    <details id="revisions">
-      <summary>修订记录</summary>
-      <p>修订 1 · YYYY-MM-DD · 初版草稿。定稿后开启新修订时，在此写明修订号、日期、变更原因、受影响的编号及原有条件。</p>
-    </details>
-  </main>
-  <footer>修订 1 · YYYY-MM-DD · 草稿，待确认范围及失败处理规则。</footer>
-  <script>
-    const preview = document.querySelector('#preview');
-    const move = document.querySelector('#move');
-    const save = document.querySelector('#save');
-    const reject = document.querySelector('#reject');
-    const original = preview.textContent;
-    const reordered = '当前顺序　未读 → 全部 → 待回复';
-    function showOrder(message, editing, saved) {
-      preview.textContent = message;
-      move.disabled = editing || saved;
-      save.disabled = reject.disabled = !editing;
+    <table class="checks">
+      <thead><tr><th>编号</th><th>前提与操作</th><th>预期结果</th><th>需求</th></tr></thead>
+      <tbody>
+        <tr id="AC1"><th scope="row">AC1</th><td>将排在第三位的「未读」置顶</td><td>「未读」立即出现在首位。</td><td><a href="#R1">R1</a></td></tr>
+        <tr id="AC2"><th scope="row">AC2</th><td>保存成功后重新进入列表</td><td>「未读」仍在首位，其余顺序与保存时一致。</td><td><a href="#R1">R1</a></td></tr>
+        <tr id="AC3"><th scope="row">AC3</th><td>置顶后保存被明确拒绝</td><td>恢复到上次保存的顺序。</td><td><a href="#R2">R2</a></td></tr>
+        <tr id="AC4"><th scope="row">AC4</th><td>置顶后保存被明确拒绝</td><td>显示「保存失败」。</td><td><a href="#R2">R2</a></td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2 id="decisions">待确认事项</h2>
+    <h3 id="Q1">Q1　保存超时时如何处理？</h3>
+    <p>超时后服务端可能已保存。恢复旧顺序可能让两端显示不一致，保留新顺序则需要提示用户结果待核实。需核实能否重新查询，并在定稿前明确 R2 的适用范围。</p>
+  </section>
+</main>
+<script>
+  const nav = document.querySelector('nav');
+  const links = [...nav.querySelectorAll('a')];
+  const headings = links.map(link => document.getElementById(link.hash.slice(1)));
+  function markSection() {
+    const edge = nav.getBoundingClientRect().bottom + 24;
+    const last = headings.findLastIndex(heading => heading.getBoundingClientRect().top <= edge);
+    const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1;
+    let current = links[Math.max(0, last)];
+    if (atEnd) {
+      // Near the end several destinations can share the same scroll position.
+      const target = document.querySelector(':target');
+      const section = target?.closest('section');
+      const index = headings.findIndex(heading => section?.contains(heading));
+      current = index >= 0 && target.getBoundingClientRect().top >= nav.offsetHeight
+        ? links[index] : links.at(-1);
     }
-    move.addEventListener('click', () => showOrder(reordered, true, false));
-    save.addEventListener('click', () => showOrder(`${reordered}（已保存）`, false, true));
-    reject.addEventListener('click', () => showOrder(`${original}（保存失败）`, false, false));
-  </script>
+    if (current.hasAttribute('aria-current')) return;
+    for (const link of links) link.removeAttribute('aria-current');
+    current.setAttribute('aria-current', 'location');
+    nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+  }
+  markSection();
+  window.addEventListener('scroll', markSection, {passive: true});
+  window.addEventListener('resize', markSection);
+  window.addEventListener('hashchange', markSection);
+</script>
 </body>
 </html>

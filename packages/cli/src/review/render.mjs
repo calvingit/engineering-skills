@@ -1,5 +1,5 @@
-import {diagrams} from '../shared/embed.mjs';
-import {messagesFor,validateLocale} from '../shared/i18n.mjs';
+import {diagrams} from './shared/embed.mjs';
+import {messagesFor,validateLocale} from './shared/i18n.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {validateExtras} from './validate.mjs';
@@ -31,7 +31,7 @@ export function renderHtml(r,{interactive=false,draft=null,revision=0}={}){
   .replace('__MESSAGES__',()=>JSON.stringify(messages).replaceAll('<','\\u003c'));
  const initial=JSON.stringify({interactive,draft,revision}).replaceAll('<','\\u003c');
  const feedback='<script>'+read('./send.js').replace('__SESSION__',()=>initial)+'</script>';
- return template.replace('</head>',()=>'<style>'+read('../shared/visuals.css')+'</style></head>').replace('__REVIEW_DATA__',()=>JSON.stringify(r).replaceAll('<','\\u003c')).replace('</body>',()=>diagrams(r)+'<script>'+read('../shared/components.js')+read('../shared/client.js')+read('./visuals.js')+'</script>'+feedback+'</body>');
+ return template.replace('</head>',()=>'<style>'+read('./shared/visuals.css')+'</style></head>').replace('__REVIEW_DATA__',()=>JSON.stringify(r).replaceAll('<','\\u003c')).replace('</body>',()=>diagrams(r)+'<script>'+read('./shared/components.js')+read('./shared/client.js')+read('./visuals.js')+'</script>'+feedback+'</body>');
 }
 export function render(input,output){
  const r=readReport(input);

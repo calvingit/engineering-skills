@@ -1,4 +1,4 @@
-import {validateComponents} from '../shared/validate.mjs';
+import {validateComponents} from './shared/validate.mjs';
 import {validateFeedback} from './feedback.mjs';
 const id=s=>typeof s==='string'&&/^[A-Za-z0-9_-]+$/.test(s);
 const txt=s=>typeof s==='string'&&!!s.trim();

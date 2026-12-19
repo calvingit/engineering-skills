@@ -1,8 +1,5 @@
 import {readFileSync} from 'node:fs';
 
-export const readAsset = name => readFileSync(new URL(name, import.meta.url), 'utf8');
-export const scriptJSON = data => JSON.stringify(data).replaceAll('<','\\u003c');
-
 export function diagrams(data) {
   if (!data.flow && !data.architecture && !data.sequence && !data.simulation) return '';
   const source = readFileSync(new URL(import.meta.resolve('pele/global')), 'utf8');

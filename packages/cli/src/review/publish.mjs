@@ -1,4 +1,4 @@
-import {messagesFor} from '../shared/i18n.mjs';
+import {messagesFor} from './shared/i18n.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
