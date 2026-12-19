@@ -16,7 +16,7 @@
 
 默认规格路径为 `docs/tasks/<日期>-<主题>/spec.md`；交互规格使用 `spec.html`。已有规格优先修订原文件。两种格式同时保留时标明权威来源和修订号，需求编号、验收关联及确认状态保持一致。HTML 可在澄清期间介入，提交反馈不自动定稿或授权实施。
 
-共享 CLI 需要 Node.js 22+。临时使用可运行 `npx engineering-skills@0.1.0 doctor`。常用时可全局安装，命令名为 `esk`。
+共享 CLI 需要 Node.js 22+。临时使用可运行 `npx engineering-skills@0.2.0 doctor`。常用时可全局安装，命令名为 `esk`。
 
 ```sh
 npm install -g engineering-skills

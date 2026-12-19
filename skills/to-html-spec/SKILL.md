@@ -27,7 +27,7 @@ disable-model-invocation: true
 
 ## 交互评审
 
-首次需要 CLI 时，检查 `esk --version` 是否为 `engineering-skills 0.1.x`。本地开发可用已知仓库的 `node <仓库绝对路径>/packages/cli/bin/esk.mjs`。仅在版本已经发布且允许下载时使用 `npx engineering-skills@0.1.0`。下文 `esk` 代表已核实的命令。不要自动全局安装或升级。 CLI 不可用时保留静态规格，手动核对并说明限制。
+首次需要 CLI 时，检查 `esk --version` 是否为 `engineering-skills 0.2.x`。本地开发可用已知仓库的 `node <仓库绝对路径>/packages/cli/bin/esk.mjs`。仅在版本已经发布且允许下载时使用 `npx engineering-skills@0.2.0`。下文 `esk` 代表已核实的命令。不要自动全局安装或升级。 CLI 不可用时保留静态规格，手动核对并说明限制。
 
 先运行 `esk spec validate <spec.html>`，再用 `esk spec enhance <spec.html> --in-place` 生成离线交互版。修订时仅编辑生成区块以外的内容，再次增强。离线页提供主题、问答、草稿和复制反馈，没有本机发送按钮。
 

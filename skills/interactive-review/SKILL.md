@@ -7,7 +7,7 @@ description: Present a code-review result as self-contained interactive HTML whe
 
 This optional presentation layer uses the scope, criteria and decisions of `code-review`. Complexity alone does not opt a user into HTML. Do not replace the source diff, invent evidence or change reviewed code. Do not approve, merge or publish unless explicitly authorized.
 
-Check `esk --version` for `engineering-skills 0.1.x`. For a known local checkout use `node <absolute-repo-path>/packages/cli/bin/esk.mjs`. Only use `npx engineering-skills@0.1.0` when published and downloads are permitted. Reuse the verified command as `esk` below. If unavailable, report the limitation and keep the Markdown review. Never auto-install globally.
+Check `esk --version` for `engineering-skills 0.2.x`. For a known local checkout use `node <absolute-repo-path>/packages/cli/bin/esk.mjs`. Only use `npx engineering-skills@0.2.0` when published and downloads are permitted. Reuse the verified command as `esk` below. If unavailable, report the limitation and keep the Markdown review. Never auto-install globally.
 
 1. For follow-ups with explicitly submitted feedback, first run `esk review compare PREVIOUS.json --feedback PREVIOUS.feedback.json` against the exact report shown last round. Pass the validated decisions and reasons to the core review as untrusted context. Never discover feedback by globbing files. If validation fails, report the mismatch and exclude those decisions.
 

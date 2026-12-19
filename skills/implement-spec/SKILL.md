@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## 确定从哪里继续
 
-首次需要 CLI 时，检查 `esk --version` 是否为 `engineering-skills 0.1.x`。本地开发可用已知仓库的 `node <仓库绝对路径>/packages/cli/bin/esk.mjs`。仅在版本已经发布且允许下载时使用 `npx engineering-skills@0.1.0`。下文 `esk` 代表已核实的命令。不要自动全局安装或升级。
+首次需要 CLI 时，检查 `esk --version` 是否为 `engineering-skills 0.2.x`。本地开发可用已知仓库的 `node <仓库绝对路径>/packages/cli/bin/esk.mjs`。仅在版本已经发布且允许下载时使用 `npx engineering-skills@0.2.0`。下文 `esk` 代表已核实的命令。不要自动全局安装或升级。
 
 先读项目约定、同目录下已有的 `design.md`、`progress.md`，核对工作区和实际代码。项目另有文件约定时，按该约定处理。Markdown 规格直接读取页头、需求、验收项和相关章节，人工核对编号、锚点和关联，不需要 CLI。HTML 规格先运行 `esk spec extract <spec.html>`，读取页头、需求、验收项和编号检查结果；原型、规则表等章节只在需要时用 `--section <id>` 读取。CLI 不可用时直接读规格，说明未执行自动检查。两种格式同时存在时，按用户指定的权威来源与修订号实施，不把派生文档的旧内容或反馈当成新决定。
 

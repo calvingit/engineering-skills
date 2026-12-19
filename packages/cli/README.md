@@ -1,6 +1,6 @@
 # Engineering Skills CLI
 
-临时运行 `npx engineering-skills@0.1.0 doctor`，或使用 `npm install -g engineering-skills` 安装 `esk` 命令。CLI 和 Agent Skills 可分别安装。
+临时运行 `npx engineering-skills@0.2.0 doctor`，或使用 `npm install -g engineering-skills` 安装 `esk` 命令。CLI 和 Agent Skills 可分别安装。
 
 Node.js 22+。用 `esk --help` 查看命令，`esk doctor --json` 核对包名、版本和 Pele 依赖。开发时直接运行 `node bin/esk.mjs`。
 
