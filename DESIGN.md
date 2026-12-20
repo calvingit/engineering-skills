@@ -1,25 +1,50 @@
-# 一次审查，两种报告
+# 从需求澄清到代码审查
 
-**审查深度由变更风险决定，报告形式由阅读需求决定。** 两种报告共用审查范围、问题编号、证据和结论。
+三个 Skill 可以独立使用。需要协作时，规格记录用户要什么，实施进度记录哪些行为已验证，审查报告说明当前变更还有哪些风险。读者应能从这些文档回查判断依据，无需重读访谈记录。
+
+| 任务 | 主要产物 | 决定的边界 |
+| --- | --- | --- |
+| [to-spec](skills/to-spec/SKILL.md) 澄清需求 | `spec.md` 中的需求、验收项和待确认问题 | 用户确认规格后，仍需授权才能实施 |
+| [implement-spec](skills/implement-spec/SKILL.md) 按规格实施 | `design.md`、代码和 `progress.md` 中的验收证据 | 切片完成后，缺少证据的验收项仍待验证 |
+| [code-review](skills/code-review/SKILL.md) 审查变更 | 审查结论、问题、证据与限制 | 结论只覆盖审查范围，不授予合并或发布权限 |
+
+## 需求澄清如何决定下一轮问什么
+
+访谈借鉴 [Matt Pocock 的 grilling](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md)。先查清能核实的事实，再把前提已明确、彼此独立的选择放在同一轮。用户的回答会改变下一轮的问题。决策树只帮助安排提问，无需另存一份访谈状态。
+
+以[会话筛选项排序](skills/to-spec/assets/spec-template.md)为例。先查接口能否区分明确拒绝和请求超时。超时时服务端可能已经保存，不能直接套用拒绝后的处理规则。假设接口能区分两者，且拒绝后的交互与同步范围可以独立决定。模板已使用 Q1 和 Q2，新增问题从 Q3 开始。
 
 ```mermaid
 flowchart TD
-    A["需求、变更和证据"] --> B["code-review 审查与裁决"]
-    B --> C["同一份审查结果"]
-    C --> D["默认 Markdown，按需配 Mermaid"]
-    C --> E["同一个 code-review Skill 按需渲染"]
-    E --> F["离线 HTML 与外部批注"]
+    A["第一轮"] --> B["Q3 明确拒绝后是否保留调整？"]
+    A --> C["Q4 是否跨设备同步？"]
+    B -->|保留| D["下一轮：离开页面时怎样处理未保存的调整？"]
+    B -->|恢复| E["记录恢复顺序和失败提示"]
+    C -->|同步| F["下一轮：两台设备同时修改时以哪个结果为准？"]
+    C -->|仅本机| G["记录生效范围"]
 ```
 
-## 1. code-review 代码审查
+若用户只回答 Q4，仍可沿同步分支继续。Q3 留在待确认事项里，保留原编号。没有可追问的问题时可以交付草稿。只有影响核心行为、可行性和验收的决定都已解决，且用户明确确认可供实施，才能定稿。
 
-[code-review](skills/code-review/SKILL.md) 统一判断需求是否满足、行为是否回归、工程风险是否可接受。它从用户路径和实现路径两边取证。例如消息重试既要看用户能否识别失败并恢复，也要检查重试是否沿用原消息 ID、服务端如何去重。即使变更只有一行，涉及不可逆写入也需要深入追踪。
+## 从需求追到验收证据
 
-默认直接用 Markdown 回答。能用一句话说清的改动无需配图。分支多时用 Mermaid 流程图，跨组件调用看时序图，状态切换看状态图，模块依赖看架构图。图旁写清关键结论和证据边界。
+规格用稳定编号连接需求和验收项。实施时按可观察行为拆分切片，在[实施方案](skills/implement-spec/assets/design-template.md)中标明覆盖范围和依赖，在[进度记录](skills/implement-spec/assets/progress-template.md)中逐项关联证据。一个验收项跨多个切片时，要等完整行为可验证才能勾选。
+
+| 排序示例 | 如何判断 |
+| --- | --- |
+| R1 要求保存后再次进入仍沿用新顺序 | AC1 检查置顶预览，AC2 检查保存后重新进入。只测当前列表会漏掉持久化失败。 |
+| AC1 已通过，AC2 尚未执行 | 保留 AC1 的测试结果，AC2 留空并说明还缺哪一步。即使演示能切换状态，也无法证明真实应用保存成功。 |
+| 定稿后把本机保存扩展到跨设备同步 | 开启下一修订并重新确认。实施时核对原证据的适用范围，补验另一设备上的结果。 |
+
+只改排版、措辞或输出格式时保留修订号。改变范围、规则、约束或验收条件时记录原条件、原因和受影响编号。旧证据是否仍适用，由实施者对照新规格、代码与环境逐项判断。
+
+## 代码审查如何形成结论
+
+审查深度取决于风险。沿用户路径和实现路径取证，区分代码推断与实测结果。例如，排序保存成功后重新打开列表，旧请求的响应是否可能覆盖新顺序？
 
 ### 从怀疑到结论
 
-当审查者说“这段异步代码可能有竞态”，先找两个允许重叠的入口，以及一个会让旧结果覆盖新结果的执行顺序。若调用方始终串行，候选问题就被推翻。若调用确实能重叠，还要检查结果提交处有没有版本校验。组件仍存活只能证明允许更新 UI，不能证明结果仍属于当前请求。
+先找两个允许重叠的入口，构造旧响应晚于新响应到达的顺序。若调用方始终串行，候选问题就被推翻。若调用确实能重叠，还要检查结果提交处有没有版本校验。组件仍存活只能证明允许更新 UI，不能证明结果仍属于当前请求。
 
 1. 固定比较基线和行为约束。变更审查需要归因，显式的存量审计可以报告已有问题。
 2. 用一个具体输入、事件顺序或契约冲突描述后果。追踪调用方和测试实际断言，主动找反证。模型重复同一判断不会增加运行证据。
@@ -32,8 +57,6 @@ flowchart TD
 | REQUEST CHANGES | 至少一个已确认的阻塞项 |
 | INCONCLUSIVE | 没有确认的阻塞项，但缺失信息足以改变决定 |
 | APPROVE | 没有上述障碍，允许保留非阻塞意见 |
-
-结论仅覆盖已审查范围，不授予合并或发布权限。
 
 ### 如何复审
 
@@ -52,35 +75,26 @@ flowchart TD
 
 [历史云端评测](evals/README.md) · [评测案例](evals/cases.md)
 
-## 2. code-review 交互式报告
+## Markdown 与 HTML 如何保持一致
 
-[code-review](skills/code-review/SKILL.md) 在用户要求 HTML 或复杂图表有助于说明问题时，将同一份 Markdown 审查报告渲染为交互式 HTML，默认审查仍为 Markdown。Markdown 是唯一审查源，不生成中间 JSON 文件。页面使用单栏、吸顶导航和悬浮主题控件，读者通过 Codex 批注或对话提出意见。无意见不代表批准、接受风险或授权修复；这些决定保留在对话中，不作为表单状态写入报告。
+需求规格和审查报告各自维护一份 Markdown。默认直接阅读 Markdown，用户要求 HTML 时可以只渲染正文。需要切换条件、观察时序或对比结果时再加入演示。收到批注先核对版本，更新源文档后重新生成页面。切换格式不会触发第二轮审查，也无需维护中间 JSON 文件。
+
+- **规格** 可从[普通模板](skills/to-spec/assets/spec-template.md)直接生成 HTML。需要自定义操作时，另附[独立原型](skills/to-spec/assets/interactive-demo-template.html)，注明来源、修订号和相关需求编号。具体写法见[演示格式](skills/to-spec/references/interactive-demo.md)。
+- **审查** 简短对话可以直接给出结论。生成 HTML 时按[审查模板](skills/code-review/assets/review-template.md)记录仓库、完整基线和目标提交、结论及证据。未提交的工作保留 Markdown。字段及复审格式见[报告契约](skills/code-review/references/interactive-report.md)。
+- **反馈** 评审规格时，没提出修改的条目无需逐项询问，未决问题仍须处理。审查报告中的沉默不能视为批准、风险接受或修复授权。
+
+以下命令在仓库根目录运行，输出路径须尚不存在。审查示例使用占位提交和模拟数据，不能发布。
 
 ```sh
-esk review validate skills/code-review/assets/example.md
-esk review render skills/code-review/assets/example.md review.html
+npm run cli -- spec render skills/to-spec/assets/spec-template.md spec.html
+npm run cli -- review render skills/code-review/assets/example.md review.html
 ```
-
-示例提交 SHA 是占位符，检查为 `NOT RUN`。统一格式见[审查模板](skills/code-review/assets/review-template.md)和[报告契约](skills/code-review/references/interactive-report.md)。
-
-### Markdown 报告契约
-
-报告以 front matter 声明 `schemaVersion: 1`、`locale`、`repository`、完整 `baseSha` 和 `headSha`、`verdict` 及可选的 `demo: true`。正文始终先给结论、主要原因和审查范围，再按影响顺序列 Finding，随后按需提供待澄清事项、行为变化、验证结果、限制、代码导读和复审。空章节直接省略。
-
-| 内容 | Markdown 约定 |
-| --- | --- |
-| 结论与原因 | `**审查结论：**`、`**主要原因：**`、`**审查范围：**`，结论须与 front matter 一致。 |
-| 审查发现 | 每条以 `### F-001　标题` 开始，写明严重程度、是否阻塞、位置、触发条件、影响、阻塞理由、证据、反证与限制，可选建议方向。 |
-| 待澄清事项与限制 | 使用普通 Markdown 段落或列表，分别解释会改变决定的未知信息和当前证据边界。 |
-| 行为变化 | `### 标题` 下用变更前、变更后、可选风险说明用户可观察的变化。 |
-| 验证结果 | `### 标题` 下用状态、类型、是否必需、详情和可选输出记录实际检查。只有实际观察到结果时才标记 `PASS` 或 `FAIL`。 |
-| 代码导读与复审 | 按需说明关键路径；复验记录只接受 `resolved` 和 `still_present`，每项需有证据。 |
 
 有阻塞项或必需检查未通过时，校验器拒绝 `APPROVE`。没有阻塞项时，校验器拒绝 `REQUEST CHANGES`。校验只能检查结构和内部一致性，截图、路径及检查结果是否对应所述提交仍需独立核实。合成报告标记 `demo: true` 后会被发布脚本拒绝。
 
 ### 可选图表
 
-在相关 Finding 内放置 `esk-visual` 代码块，图表跟随该稳定 ID 显示。独立图表放在 `## 交互式演示`。HTML 直接读取同一份 Markdown，交互规格也使用相同数据和渲染能力；图表是解释模型，不能代替证据。
+两类文档共用 `esk-visual` 代码块。规格可直接插入[状态模拟片段](skills/to-spec/assets/simulation.md)。审查中的图表可跟随问题编号，也可放在独立的「交互式演示」章节。图表只解释行为，不能替代执行证据。
 
 | 读者关心的问题 | 数据与交互 |
 | --- | --- |
@@ -93,13 +107,13 @@ esk review render skills/code-review/assets/example.md review.html
 
 ### 界面对比
 
-`comparisons` 数据用 `kind` 区分示意图（`illustration`）和真实截图（`capture`）。真实截图必须记录环境和来源。两图尺寸一致时可拖动滑块对比，否则报告分开展示并提示尺寸差异。数据示例见[比较格式](skills/code-review/references/interactive-report.md#交互式演示)。
+`comparisons` 数据用 `kind` 区分示意图（`illustration`）和真实截图（`capture`）。真实截图必须记录环境和来源。两图尺寸一致时可拖动滑块对比，否则报告分开展示并提示尺寸差异。图片来源要求见[交互式演示](skills/code-review/references/interactive-report.md#交互式演示)。
 
 渲染器仅接受嵌入在 `esk-visual` 中的 PNG 或 JPEG 数据 URL，拒绝外部图片地址及任意 HTML/SVG 输入。每个对比组件最多 4 组图片，单张最多 280 万字符，总计最多 600 万字符。报告以明文保存内容，禁止嵌入未脱敏的客户数据、凭据或机密截图。
 
 ### 复审对比
 
-每轮对比须指定新的 Markdown 输出文件，已有路径会被拒绝。比较时要求两份报告的仓库、基线、审查范围和 `demo` 标记完全一致。`code-review` 在当前报告的 `## 复审` 中记录复验证据，`compare` 将最多 20 轮历史摘要、Finding 变化和复验结果写回同一份 Markdown 的 `## 审查历史`。问题消失仍需复验原反例，脚本不会自动判断修复是否完成。
+比较要求两份报告的仓库、基线、审查范围和 `demo` 标记一致。在当前报告的「复审」章节记录复验证据。`compare` 生成新的 Markdown 文件，在本轮正文后附上最多 20 轮的历史摘要、问题变化和复验结果，保留两份输入文件。问题消失仍需复验原反例，脚本不会自动判断修复是否完成。
 
 ```sh
 esk review compare previous.md current.md with-history.md
