@@ -2,7 +2,7 @@
 
 临时运行 `npx engineering-skills@0.1.0 doctor`，或使用 `npm install -g engineering-skills` 安装 `esk` 命令。CLI 和 Agent Skills 可分别安装。
 
-Node.js 22+。用 `esk --help` 查看命令，`esk doctor --json` 核对包名、版本和 Pele 依赖。开发时直接运行 `node bin/esk.mjs`。
+Node.js 22+。用 `esk --help` 查看命令，`esk doctor --json` 核对包名、版本和 Pele 依赖。在仓库根目录用 `node packages/cli/bin/esk.mjs` 代替下文的 `esk`，在 `packages/cli/` 下用 `node bin/esk.mjs`。用同一版本渲染、校验和提取规格，避免全局命令与本地版本对 HTML 结构的要求不同。
 
 - `esk spec extract spec.html [--section ID] [--json]` 读取正文，`esk spec validate spec.html` 同时检查编号、链接、覆盖范围、图表数据和交互演示所需的文档结构。
 - `esk spec enhance spec.html --output preview.html` 为已有的完整 HTML 规格注入主题与图表。仅接受 HTML 规格，明确指定 `--in-place` 时才覆盖原文件。Markdown 请用 `spec render`。

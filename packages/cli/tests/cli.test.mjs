@@ -73,7 +73,7 @@ test('validate and enhance reject the same malformed interactive specs',context=
 
 test('merged Skills are self-contained with no legacy entry directories',context=>{
   const names=readdirSync(join(root,'skills'),{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>entry.name).sort();
-  assert.deepEqual(names,['code-review','implement-spec','to-spec']);
+  assert.deepEqual(names,['code-review','create-verify-skill','implement-spec','to-spec']);
   for(const name of names){
     const dir=join(temp(context),name);
     cpSync(join(root,'skills',name),dir,{recursive:true});
