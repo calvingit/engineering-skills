@@ -1,4 +1,6 @@
+let componentInstance=0;
 function drawComponents(r,{section,el,add,tr}){
+ const instance=++componentInstance;
  // Only restricted labels reach the Mermaid parser. Other characters use a
  // width-bearing placeholder; the original text is added as DOM text later.
  const label=text=>Array.from(text).slice(0,40).map(c=>/[\p{L}\p{N} .,_-]/u.test(c)?c:'字').join('').trim()||'item';
@@ -17,7 +19,7 @@ function drawComponents(r,{section,el,add,tr}){
  const diagram=(host,source,key,decorate)=>{
   const draw=()=>{
    const focused=host.contains(document.activeElement)?document.activeElement.dataset.nodeId:null;
-   const result=pele.render(source,{idPrefix:key+'-',links:false,images:false,autoDirection:key!=='architecture',maxWidth:Math.max(240,host.clientWidth-24)});
+   const result=pele.render(source,{idPrefix:'esk-'+instance+'-'+key+'-',links:false,images:false,autoDirection:key!=='architecture',maxWidth:Math.max(240,host.clientWidth-24)});
    const doc=new DOMParser().parseFromString(result.svg,'image/svg+xml'),svg=document.importNode(doc.documentElement,true);
    if(svg.localName!=='svg')throw Error('Pele returned invalid SVG for '+key);
    svg.setAttribute('aria-label',tr(key+'Diagram'));

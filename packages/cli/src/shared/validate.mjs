@@ -3,7 +3,7 @@ const txt=s=>typeof s==='string'&&!!s.trim();
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const unique=a=>new Set(a).size===a.length;
 const require=(condition,message)=>{if(!condition)throw Error(message)};
-export function validateComponents(r){
+function validateData(r){
  for(const key of ['architecture','flow']){
   const a=r[key];
   if(a===undefined)continue;
@@ -27,6 +27,27 @@ export function validateComponents(r){
    require(c&&txt(c.title)&&txt(c.details)&&['illustration','capture'].includes(c.kind)&&(!r.demo||c.kind==='illustration'),'Invalid comparison metadata');
    for(const image of [c.before,c.after]){require(typeof image==='string'&&image.length<=2800000&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(image),'Only embedded PNG/JPEG comparisons are allowed');total+=image.length;}
    if(c.kind==='capture')require(txt(c.environment)&&txt(c.provenance),'Capture requires environment and provenance');
-  }require(total<=6000000,'Comparison data exceeds local 6 MB limit');
+  }
+  return total;
  }
+ return 0;
+}
+
+export function validateComponents(r){
+ let bytes=validateData(r);
+ if(r.visuals!==undefined){
+  require(Array.isArray(r.visuals)&&r.visuals.length<=100,'Invalid visuals');
+  const ids=new Set();
+  for(const visual of r.visuals){
+   require(visual&&id(visual.id)&&!ids.has(visual.id),'Invalid or duplicate visual id');
+   ids.add(visual.id);
+   const {type,data,relatedFinding}=visual;
+   require(['simulation','sequence','flow','architecture','comparisons'].includes(type)&&data!==undefined,'Invalid visual type or data');
+   if(relatedFinding!==undefined)
+    require(Array.isArray(r.findings)&&r.findings.some(f=>f.id===relatedFinding),'Unknown related finding');
+   bytes+=validateData({[type]:data,demo:r.demo});
+   if(type==='comparisons')require(data.length>0,'Empty visual comparisons');
+  }
+ }
+ require(bytes<=6000000,'Comparison data exceeds local 6 MB limit');
 }

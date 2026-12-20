@@ -5,13 +5,11 @@ import {cpSync,existsSync,mkdtempSync,readFileSync,writeFileSync,rmSync} from 'n
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createHash} from 'node:crypto';
-import {specSession} from '../src/spec/session.mjs';
 
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const cli=join(root,'packages/cli/bin/esk.mjs');
 const spec=join(root,'skills/to-html-spec/assets/spec-template.html');
-const report=join(root,'skills/interactive-review/example.json');
+const report=join(root,'skills/interactive-review/example.md');
 function temp(context) {
   const dir=mkdtempSync(join(tmpdir(),'esk test '));
   context.after(()=>rmSync(dir,{recursive:true}));
@@ -40,13 +38,15 @@ test('enhancement preserves spec data and is idempotent',context=>{
 
 test('review validates separately and embeds diagrams on demand',context=>{
   const dir=temp(context);
-  const input=join(dir,'report.json'),output=join(dir,'out.html');
+  const input=join(dir,'review.md'),output=join(dir,'out.html');
   assert.match(run('review','validate',report),/^[a-f0-9]{64}/);
-  const data=JSON.parse(read(report));
-  for(const field of ['flow','architecture','sequence','simulation'])delete data[field];
-  writeFileSync(input,JSON.stringify(data));
+  run('review','render',report,join(dir,'with-visual.html'));
+  assert.ok(read(join(dir,'with-visual.html')).includes('id="pele-license"'));
+  writeFileSync(input,read(report).replace(/```esk-visual[\s\S]*?```\n?/g,''));
   run('review','render',input,'--output',output);
   assert.ok(!read(output).includes('id="pele-license"'));
+  writeFileSync(join(dir,'json-input.json'),'{}');
+  assert.throws(()=>run('review','validate',join(dir,'json-input.json')),/Markdown/);
   assert.equal(JSON.parse(run('doctor','--json')).pele,'1.13.0');
 });
 
@@ -54,9 +54,9 @@ test('validate and enhance reject the same malformed interactive specs',context=
   const file=join(temp(context),'invalid.html');
   const html=read(spec);
   for (const invalid of [
-    html.replace('data-choice="B"','data-choice = "A"'),
-    html.replace('data-question="Q1"','data-question="bad"'),
-    html.replace('data-choice="A"','data-choice=""'),
+    html.replace('lang="zh-CN"','lang="fr"'),
+    html.replace('lang="zh-CN"',''),
+    html.replace('href="#R1"','href="#R9"'),
     html.replace('</body>',''),
     html.replace('</main>','<script type="application/json" data-esk-visuals>{"xyz":true}</script></main>')
   ]) {
@@ -90,88 +90,8 @@ test('npm package includes runtime but no vendored dependencies',()=>{
   const paths=pack.files.map(file=>file.path);
   assert.equal(pack.name,'engineering-skills');
   assert.equal(run('--version').trim(),pack.name+' '+pack.version);
-  assert.ok(paths.includes('bin/esk.mjs') && paths.includes('src/shared/client.js'));
+  assert.ok(paths.includes('bin/esk.mjs') && paths.includes('src/shared/navigation.js') && paths.includes('src/shared/navigation.css'));
   assert.ok(!paths.some(file=>/node_modules|vendor|pele.global|tests\//.test(file)));
-});
-
-function specFeedback(context,source) {
-  const file=join(temp(context),'spec.html');
-  writeFileSync(file,source);
-  const session=specSession(file);
-  const html=session.render();
-  const payload=JSON.parse(html.match(/\nmountSpec\((\{[^\n]+\})\);/)[1]).payload;
-  const feedback={schemaVersion:payload.schemaVersion,documentId:payload.documentId,
-    ...(payload.schemaVersion===2?{locale:payload.locale}:{}),outcome:'feedback',note:'',
-    items:payload.ids.map(id=>({id,action:'undecided',comment:''})),
-    answers:Object.entries(payload.questions).map(([id,question])=>payload.schemaVersion===1?{id,choice:''}:
-      question.type==='text'?{id,type:'text',text:''}:{id,type:'choice',choice:''})};
-  return {session,feedback,html,file};
-}
-
-test('typed questions preserve partial feedback and enforce confirmation independently',context=>{
-  const {session,feedback}=specFeedback(context,read(spec));
-  assert.equal(feedback.schemaVersion,2);
-  assert.equal(feedback.locale,'zh-CN');
-  assert.deepEqual(session.validate(feedback).answers,[{id:'Q1',type:'choice',choice:''},{id:'Q2',type:'text',text:''}]);
-  const confirm=structuredClone(feedback);
-  confirm.outcome='confirm';
-  assert.equal(session.validate(confirm),undefined);
-  confirm.answers[0].choice='A';
-  assert.ok(session.validate(confirm));
-  confirm.items[0].action='discuss';
-  assert.equal(session.validate(confirm),undefined);
-  for(const invalid of [
-    {...feedback,schemaVersion:1},{...feedback,locale:'en'},{...feedback,documentId:'old'},
-    {...feedback,answers:[{id:'Q1',type:'text',text:'A'},feedback.answers[1]]},
-    {...feedback,answers:[{id:'Q1',type:'choice',choice:'unknown'},feedback.answers[1]]},
-    {...feedback,answers:[feedback.answers[0],{id:'Q2',type:'text',text:3}]},
-    {...feedback,answers:[feedback.answers[1],feedback.answers[0]]}
-  ])assert.equal(session.validate(invalid),undefined);
-  const required=specFeedback(context,read(spec).replace('data-required="false"','data-required="true"'));
-  required.feedback.outcome='confirm';
-  required.feedback.answers[0].choice='A';
-  required.feedback.answers[1].text=' \n\t';
-  assert.equal(required.session.validate(required.feedback),undefined);
-  required.feedback.answers[1].text='A real scenario\n</script>';
-  assert.equal(required.session.validate(required.feedback).answers[1].text,'A real scenario\n</script>');
-  assert.notEqual(required.session.documentId,session.documentId);
-});
-
-test('legacy choice questions retain their feedback schema and document identity',context=>{
-  const source=read(spec).replace(/ data-question-type="[^"]*"| data-required="[^"]*"/g,'')
-    .replace(/\s*<section data-question="Q2">[\s\S]*?<\/section>/,'');
-  const {session,feedback}=specFeedback(context,source);
-  assert.equal(feedback.schemaVersion,1);
-  assert.equal(session.documentId,createHash('sha256').update('esk:explicit-choices:v1\0').update(source).digest('hex'));
-  assert.deepEqual(session.validate(feedback).answers,[{id:'Q1',choice:''}]);
-  feedback.outcome='confirm';
-  assert.equal(session.validate(feedback),undefined);
-  feedback.answers[0].choice='B';
-  assert.ok(session.validate(feedback));
-});
-
-test('spec validation rejects malformed question contracts and unsupported locales',context=>{
-  const source=read(spec),file=join(temp(context),'invalid.html');
-  for(const invalid of [
-    source.replace('data-question-type="choice"','data-question-type="multi"'),
-    source.replace('data-required="true"','data-required="yes"'),
-    source.replace('data-question-type="choice"','data-question-type="text"'),
-    source.replace('data-question="Q2"','data-question="Q1"'),
-    source.replace('data-question="Q2"','data-question="bad"'),
-    source.replace('data-question="Q1"','data-question="Q1" data-question="Q3"'),
-    source.replace('<main>','<main data-required="true">'),
-    source.replace('lang="zh-CN"','lang="fr"'),source.replace('lang="zh-CN"','')
-  ]) {
-    writeFileSync(file,invalid);
-    for(const command of ['validate','enhance']) {
-      const args=[cli,'spec',command,file,...(command==='enhance'?['--in-place']:[])];
-      assert.equal(spawnSync(process.execPath,args).status,1);
-      assert.equal(read(file),invalid);
-    }
-  }
-  const english=specFeedback(context,source.replace('lang="zh-CN"','lang="en"'));
-  assert.equal(english.feedback.locale,'en');
-  assert.match(english.html,/Specification feedback/);
 });
 
 test('Markdown template has stable requirement and acceptance links without the CLI',()=>{

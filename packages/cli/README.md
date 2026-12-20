@@ -4,14 +4,13 @@
 
 Node.js 22+。用 `esk --help` 查看命令，`esk doctor --json` 核对包名、版本和 Pele 依赖。开发时直接运行 `node bin/esk.mjs`。
 
-- `esk spec extract spec.html [--section ID] [--json]` 读取正文，`esk spec validate spec.html` 同时检查编号、链接、覆盖范围、问题选项、图表数据和交互增强所需的文档结构。
-- `esk spec enhance spec.html --output preview.html` 保留原型并注入评审控件。明确指定 `--in-place` 时才覆盖原规格。
-- HTML 必须声明 `lang="zh-CN"` 或 `lang="en"`，CLI 本地化控件而不翻译正文。规格支持三种主题、单选与多行文本问答、逐项和整体意见；问题契约见 [交互规格](../../skills/to-html-spec/interactive.md)。旧单选反馈保持 schemaVersion 1，声明题型或必答属性的规格使用 schemaVersion 2。
-- Markdown 规格由 `to-spec` 生成并直接阅读，不需要本 CLI；`to-html-spec` 可在澄清期间提供原型和反馈，不要求 Markdown 中间文件。
-- `esk review validate report.json` 检查 v1 报告，`esk review render report.json --output review.html` 生成离线报告。
-- `esk spec serve spec.html` 或 `esk review serve report.json` 在本机等待一次反馈。通过 `--no-open` 禁用自动打开，用 `--feedback FILE` 指定新路径。地址写入 stderr，提交成功时 stdout 返回 JSON。
-- 发送成功后反馈表单锁定，正文和复制功能仍可用，服务保存文件、清理匹配草稿并退出。失败可修正或重试，送达不确定时先核实文件；关闭页面不算提交。正式反馈不自动修改规格或授权实施。
-- `esk review compare previous.json current.json --output history.json` 比较同范围、同基线的报告。可附加 `--feedback FILE` 和 `--checks FILE`。
-- `esk review publish report.json PR_URL --dry-run` 仅核对本地参数。实际发布需要明确授权和 GitHub 工具。
+- `esk spec extract spec.html [--section ID] [--json]` 读取正文，`esk spec validate spec.html` 同时检查编号、链接、覆盖范围、图表数据和交互演示所需的文档结构。
+- `esk spec enhance spec.html --output preview.html` 为手写 HTML 原型注入主题与图表。明确指定 `--in-place` 时才覆盖原文件。
+- 手写 HTML 必须声明 `lang="zh-CN"` 或 `lang="en"`，CLI 本地化控件而不翻译正文。规格仅展示内容和交互演示，意见通过 Codex 内置批注或对话发送。
+- `esk spec render spec.md spec.html` 或 `esk spec render spec.md --output spec.html` 将受限 Markdown 编译为离线交互页，`validate` 和 `extract` 也接受 Markdown。语法与示例见 [模板](../../skills/to-html-spec/assets/spec-template.md)和[交互规格](../../skills/to-html-spec/interactive.md)。仅编译带有规格头的 `.md`，输出路径必须尚不存在。需要自定义脚本的复杂原型使用手写 HTML 路径。
+- `esk review validate review.md` 检查统一 Markdown 报告，`esk review render review.md --output review.html` 生成离线报告。报告以 Markdown 为唯一来源，不需要中间 JSON。
+- `esk review compare previous.md current.md --output history.md` 比较同范围、同基线的报告，并在 Markdown 中追加历史与当前 `复审` 结果。
+- `esk review publish review.md PR_URL --dry-run` 仅核对本地参数。实际发布需要明确授权和 GitHub 工具。
 
-只打开可信的本地规格。自定义 HTML 脚本与评审控件共享权限，反馈无法证明提交者身份。切勿公开本地会话 URL。草稿仅供恢复。提交后用新路径开始下一轮。
+
+报告意见通过 Codex 批注或对话提供。无意见不代表批准、接受风险或授权修复。只打开可信的本地规格。

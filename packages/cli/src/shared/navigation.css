@@ -1,0 +1,6 @@
+html{scroll-padding-top:3.5rem}
+.esk-nav{position:sticky;top:0;z-index:4;display:flex;gap:1.35rem;overflow-x:auto;white-space:nowrap;border-bottom:1px solid var(--line);background:var(--bg);scrollbar-width:thin}
+.esk-nav a{padding:.8rem 0 .65rem;border-bottom:2px solid transparent;font:500 .94rem/1.5 system-ui,sans-serif;color:var(--muted);text-decoration:none}
+.esk-nav a:hover,.esk-nav a[aria-current]{color:var(--accent);border-color:currentColor}
+.esk-nav a:focus-visible{outline-offset:-2px}
+@media print{.esk-nav,.esk-theme{display:none}}
