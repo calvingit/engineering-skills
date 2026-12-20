@@ -1,6 +1,6 @@
 # 筛选项排序 · 实施进度示例
 
-依据 [需求规格](spec.html) 修订 1 和[技术方案](design.md)。更新于 YYYY-MM-DD HH:MM。
+依据 [需求规格](spec.md) 修订 1 和[技术方案](design.md)。更新于 YYYY-MM-DD HH:MM。
 
 ## 记录约定
 
@@ -16,17 +16,17 @@
 
 已完成
 
-- [x] [AC1](spec.html#AC1)　`filter_order_test.dart`「置顶后移到首位」通过，适用于提交 abc1234。
+- [x] [AC1](spec.md#AC1)　`filter_order_test.dart`「置顶后移到首位」通过，适用于提交 abc1234。
 
 ## S2 保存顺序
 
 已完成，待验收 AC2
 
-- [ ] [AC2](spec.html#AC2)　缺少重新进入列表后的顺序检查。现有测试只验证保存成功后立即显示新顺序，不能证明持久保存。
+- [ ] [AC2](spec.md#AC2)　缺少重新进入列表后的顺序检查。现有测试只验证保存成功后立即显示新顺序，不能证明持久保存。
 
 ## S3 明确拒绝后恢复
 
 未开始
 
-- [ ] [AC3](spec.html#AC3)
-- [ ] [AC4](spec.html#AC4)
+- [ ] [AC3](spec.md#AC3)
+- [ ] [AC4](spec.md#AC4)

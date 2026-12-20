@@ -1,13 +1,13 @@
 # 一次审查，两种报告
 
-**审查深度由变更风险决定，报告形式由阅读需求决定。** 两个 Skill 共用审查范围、问题编号、证据和结论。
+**审查深度由变更风险决定，报告形式由阅读需求决定。** 两种报告共用审查范围、问题编号、证据和结论。
 
 ```mermaid
 flowchart TD
     A["需求、变更和证据"] --> B["code-review 审查与裁决"]
     B --> C["同一份审查结果"]
     C --> D["默认 Markdown，按需配 Mermaid"]
-    C --> E["按需交给 interactive-review"]
+    C --> E["同一个 code-review Skill 按需渲染"]
     E --> F["离线 HTML 与外部批注"]
 ```
 
@@ -52,16 +52,16 @@ flowchart TD
 
 [历史云端评测](evals/README.md) · [评测案例](evals/cases.md)
 
-## 2. interactive-review 交互式报告
+## 2. code-review 交互式报告
 
-[interactive-review](skills/interactive-review/SKILL.md) 仅在用户要求 HTML 时呈现 `code-review` 的同一份 Markdown，默认审查仍为 Markdown。Markdown 是唯一审查源，不生成中间 JSON 文件。页面使用单栏、吸顶导航和悬浮主题控件，读者通过 Codex 批注或对话提出意见。无意见不代表批准、接受风险或授权修复；这些决定保留在对话中，不作为表单状态写入报告。
+[code-review](skills/code-review/SKILL.md) 在用户要求 HTML 或复杂图表有助于说明问题时，将同一份 Markdown 审查报告渲染为交互式 HTML，默认审查仍为 Markdown。Markdown 是唯一审查源，不生成中间 JSON 文件。页面使用单栏、吸顶导航和悬浮主题控件，读者通过 Codex 批注或对话提出意见。无意见不代表批准、接受风险或授权修复；这些决定保留在对话中，不作为表单状态写入报告。
 
 ```sh
-esk review validate skills/interactive-review/example.md
-esk review render skills/interactive-review/example.md review.html
+esk review validate skills/code-review/assets/example.md
+esk review render skills/code-review/assets/example.md review.html
 ```
 
-示例提交 SHA 是占位符，检查为 `NOT RUN`。统一格式见[审查模板](skills/code-review/assets/review-template.md)和[报告契约](skills/interactive-review/README.md)。
+示例提交 SHA 是占位符，检查为 `NOT RUN`。统一格式见[审查模板](skills/code-review/assets/review-template.md)和[报告契约](skills/code-review/references/interactive-report.md)。
 
 ### Markdown 报告契约
 
@@ -93,7 +93,7 @@ esk review render skills/interactive-review/example.md review.html
 
 ### 界面对比
 
-`comparisons` 数据用 `kind` 区分示意图（`illustration`）和真实截图（`capture`）。真实截图必须记录环境和来源。两图尺寸一致时可拖动滑块对比，否则报告分开展示并提示尺寸差异。数据示例见[比较格式](skills/interactive-review/README.md#交互式演示)。
+`comparisons` 数据用 `kind` 区分示意图（`illustration`）和真实截图（`capture`）。真实截图必须记录环境和来源。两图尺寸一致时可拖动滑块对比，否则报告分开展示并提示尺寸差异。数据示例见[比较格式](skills/code-review/references/interactive-report.md#交互式演示)。
 
 渲染器仅接受嵌入在 `esk-visual` 中的 PNG 或 JPEG 数据 URL，拒绝外部图片地址及任意 HTML/SVG 输入。每个对比组件最多 4 组图片，单张最多 280 万字符，总计最多 600 万字符。报告以明文保存内容，禁止嵌入未脱敏的客户数据、凭据或机密截图。
 

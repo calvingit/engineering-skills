@@ -10,11 +10,11 @@ if(!/\.md$/i.test(input))throw Error('Review source must be a Markdown file');
 const r=readReview(input),match=/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/([1-9][0-9]*)\/?$/.exec(pr);
 if(r.demo||!match||match[1].toLowerCase()!==r.repository.toLowerCase())throw Error('Refusing to publish a demo or mismatched repository');
 const gh=args=>execFileSync('gh',args,{encoding:'utf8',stdio:['ignore','pipe','inherit']});
-const url='https://github.com/'+match[1]+'/pull/'+match[2], name='interactive-review';
+const url='https://github.com/'+match[1]+'/pull/'+match[2], name='code-review-report';
 if(options.includes('--dry-run')){console.log(JSON.stringify({pr:url,name,headSha:r.headSha,reportId:r.reportId,verifiedRemote:false},null,2));process.exit(0)}
 const remote=JSON.parse(gh(['pr','view',url,'--json','headRefOid,url']));
 if(remote.headRefOid!==r.headSha||remote.url.toLowerCase()!==url.toLowerCase())throw Error('PR head or URL changed; regenerate report');
-const dir=mkdtempSync(join(tmpdir(),'interactive-review-'));
+const dir=mkdtempSync(join(tmpdir(),'code-review-report-'));
 try{
   const html=join(dir,'review.html'), rendered=render(input,html);
   if(rendered.reportId!==r.reportId)throw Error('Report changed while publishing');

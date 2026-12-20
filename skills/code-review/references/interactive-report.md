@@ -1,6 +1,6 @@
-# interactive-review Markdown 契约
+# 交互式审查报告契约
 
-`interactive-review` 直接读取 `code-review` 的 Markdown 报告。Markdown 是唯一审查源，所有命令只接受 `.md` 输入。参考[可运行示例](example.md)以及 `code-review` 的统一审查模板。
+`code-review` 的 HTML 输出现直接读取同一份 Markdown 审查报告。Markdown 是唯一审查源，所有命令只接受 `.md` 输入。参考[可运行示例](../assets/example.md)和[审查模板](../assets/review-template.md)。
 
 ```sh
 esk review validate review.md

@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 
 root = pathlib.Path(__file__).resolve().parents[3]
 esk = ['node', str(root/'packages/cli/bin/esk.mjs'), 'spec']
-assets = root/'skills/to-html-spec/assets'
+assets = root/'skills/to-spec/assets'
 with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright:
     folder = pathlib.Path(directory)
     browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
         page.wait_for_function('document.documentElement.dataset.theme === "light"')
 
     prototype=folder/'prototype.html'
-    subprocess.run([*esk,'enhance',assets/'spec-template.html','--output',prototype],check=True)
+    subprocess.run([*esk,'enhance',assets/'interactive-demo-template.html','--output',prototype],check=True)
     check_document(prototype)
     tabs=page.locator('#preview button')
     original=['全部','待回复','未读']
@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
 
     markdown=folder/'declarative.md'
     rendered=folder/'declarative.html'
-    template=(assets/'spec-template.md').read_text()
+    template=(assets/'interactive-spec-template.md').read_text()
     second=template.split('```esk-visual')[1].split('```')[0].replace('save-order','second')
     markdown.write_text(template+'\n```esk-visual'+second+'```\n')
     subprocess.run([*esk,'render',markdown,rendered],check=True)
@@ -112,7 +112,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     }
     extra='<script type="application/json" data-esk-visuals>'+json.dumps(visuals)+'</script>'
     source=folder/'handwritten.html'
-    source.write_text((assets/'spec-template.html').read_text().replace('</main>',extra+'</main>').replace('lang="zh-CN"','lang="en"'))
+    source.write_text((assets/'interactive-demo-template.html').read_text().replace('</main>',extra+'</main>').replace('lang="zh-CN"','lang="en"'))
     subprocess.run([*esk,'enhance',source,'--in-place'],check=True)
     page.goto(source.as_uri())
     assert page.locator('.esk-visuals svg').count()==4

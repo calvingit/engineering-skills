@@ -1,7 +1,7 @@
 {
   "name": "engineering-skills",
   "version": "1.0.0",
-  "description": "需求澄清、规格实施、代码审查与交互评审",
+  "description": "需求澄清、规格实施与代码审查",
   "author": {
     "name": "calvingit"
   },
@@ -19,8 +19,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Engineering Skills",
-    "shortDescription": "需求澄清、规格实施、代码审查与交互评审",
-    "longDescription": "需求澄清、规格实施、代码审查与交互评审",
+    "shortDescription": "需求澄清、规格实施与代码审查",
+    "longDescription": "需求澄清、规格实施与代码审查",
     "developerName": "calvingit",
     "category": "Developer Tools",
     "capabilities": [
@@ -30,7 +30,7 @@
     "websiteURL": "https://github.com/calvingit/engineering-skills",
     "defaultPrompt": [
       "用 to-spec 澄清当前需求并生成 Markdown 规格",
-      "用 to-html-spec 演示这次需求变更前后的操作和结果",
+      "用 to-spec 澄清需求并按需生成交互式演示",
       "按已确认规格实施并逐项核对验收结果"
     ]
   },

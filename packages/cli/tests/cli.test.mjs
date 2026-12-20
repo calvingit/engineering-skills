@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync,spawnSync} from 'node:child_process';
-import {cpSync,existsSync,mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {cpSync,existsSync,mkdtempSync,readdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join,resolve} from 'node:path';
+import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const cli=join(root,'packages/cli/bin/esk.mjs');
-const spec=join(root,'skills/to-html-spec/assets/spec-template.html');
-const report=join(root,'skills/interactive-review/example.md');
+const spec=join(root,'skills/to-spec/assets/interactive-demo-template.html');
+const report=join(root,'skills/code-review/assets/example.md');
 function temp(context) {
   const dir=mkdtempSync(join(tmpdir(),'esk test '));
   context.after(()=>rmSync(dir,{recursive:true}));
@@ -70,15 +70,16 @@ test('validate and enhance reject the same malformed interactive specs',context=
   }
 });
 
-test('individual Skill links resolve without sibling directories',context=>{
-  for(const name of ['to-spec','to-html-spec','implement-spec','code-review','interactive-review']){
+test('merged Skills are self-contained with no legacy entry directories',context=>{
+  const names=readdirSync(join(root,'skills'),{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>entry.name).sort();
+  assert.deepEqual(names,['code-review','implement-spec','to-spec']);
+  for(const name of names){
     const dir=join(temp(context),name);
     cpSync(join(root,'skills',name),dir,{recursive:true});
-    for(const file of ['SKILL.md','README.md']){
-      if(!existsSync(join(dir,file)))continue;
+    for(const file of readdirSync(dir,{recursive:true}).filter(file=>file==='SKILL.md'||(file.startsWith('references/')&&file.endsWith('.md')))){
       for(const [,link] of read(join(dir,file)).matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)){
         if(/^https?:/.test(link))continue;
-        const target=resolve(dir,link);
+        const target=resolve(dir,dirname(file),link);
         assert.ok(target.startsWith(dir+'/')&&existsSync(target),target);
       }
     }

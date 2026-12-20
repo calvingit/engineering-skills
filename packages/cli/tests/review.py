@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parents[3]
 cli = root / 'packages/cli'
 esk = ['node', str(cli / 'bin/esk.mjs'), 'review']
-example_path = root / 'skills/interactive-review/example.md'
+example_path = root / 'skills/code-review/assets/example.md'
 example = example_path.read_text()
 
 
@@ -199,7 +199,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     log = tmp / 'gh-log.json'
     env = {**os.environ, 'PATH': str(tmp) + os.pathsep + os.environ['PATH'], 'MOCK_HEAD': 'b' * 40, 'MOCK_LOG': str(log)}
     run('publish', real, pr, env=env)
-    assert json.loads(log.read_text())[-4:] == ['--name', 'interactive-review', '--commit', 'b' * 40]
+    assert json.loads(log.read_text())[-4:] == ['--name', 'code-review-report', '--commit', 'b' * 40]
     published = log.with_suffix('.html').read_text()
     assert 'sandbox="allow-scripts"' in published and 'srcdoc=' in published
     log.unlink()

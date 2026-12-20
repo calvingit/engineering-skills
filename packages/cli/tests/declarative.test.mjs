@@ -11,7 +11,8 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const cli=join(root,'packages/cli/bin/esk.mjs');
 const template=join(root,'skills/to-spec/assets/spec-template.md');
-const htmlTemplate=join(root,'skills/to-html-spec/assets/spec-template.html');
+const htmlTemplate=join(root,'skills/to-spec/assets/interactive-demo-template.html');
+const interactiveTemplate=join(root,'skills/to-spec/assets/interactive-spec-template.md');
 const read=file=>readFileSync(file,'utf8');
 function setup(t) {
   const dir=mkdtempSync(join(tmpdir(),'esk declarative '));
@@ -113,7 +114,7 @@ test('Markdown rejects raw HTML and escapes fenced code',t=>{
 
 test('spec is a standalone demo without review sessions or stored decisions',t=>{
   const dir=setup(t), file=join(dir,'draft.md'), html=join(dir,'draft.html');
-  writeFileSync(file,read(join(root,'skills/to-html-spec/assets/spec-template.md')));
+  writeFileSync(file,read(interactiveTemplate));
   const output=prepareSpec(file).render();
   writeFileSync(html,output);
   assert.equal(prepareSpec(html).render(),output);
@@ -134,7 +135,7 @@ test('unanchored IDs and consecutive acceptance items work in English',t=>{
 
 test('Markdown review parses aligned content, visuals and report identity',t=>{
   const dir=setup(t),file=join(dir,'review.md');
-  const source=read(join(root,'skills/interactive-review/example.md'));
+  const source=read(join(root,'skills/code-review/assets/example.md'));
   const check=text=>{writeFileSync(file,text);return readReview(file)};
   const review=check(source);
   assert.equal(review.findings[0].trigger.startsWith('服务端已经保存消息 A'),true);
@@ -213,10 +214,10 @@ verdict: APPROVE
 
 test('code-review template and interactive example differ only by the optional visual',()=>{
   const canonical=read(join(root,'skills/code-review/assets/review-template.md'));
-  const example=read(join(root,'skills/interactive-review/example.md'));
+  const example=read(join(root,'skills/code-review/assets/example.md'));
   assert.equal(example.replace(/```esk-visual[\s\S]*?```\n\n/,''),canonical);
   const plain=readReview(join(root,'skills/code-review/assets/review-template.md'));
-  const interactive=readReview(join(root,'skills/interactive-review/example.md'));
+  const interactive=readReview(join(root,'skills/code-review/assets/example.md'));
   assert.equal(plain.visuals,undefined);
   assert.equal(interactive.visuals.length,1);
   for(const key of ['verdict','summary','scope','findings','changes','evidence','tour','unknowns','limitations']){
