@@ -17,7 +17,7 @@
 
 默认规格路径为 `docs/tasks/<日期>-<主题>/spec.md`。直接渲染[规格模板](skills/to-spec/assets/spec-template.md)即可得到离线 HTML。需要比较不同条件下的结果时，可在正文中加入[状态模拟片段](skills/to-spec/assets/simulation.md)。自定义操作原型单独提供，不重复维护需求和验收项。收到反馈后先修订 Markdown，再重新生成页面。批注意见不自动定稿或授权实施。
 
-共享 CLI 需要 Node.js 22+。临时使用可运行 `npx engineering-skills@0.1.0 doctor`。常用时可全局安装，命令名为 `esk`。
+共享 CLI 需要 Node.js 22+。临时使用可运行 `npx engineering-skills@1.0.0 doctor`。常用时可全局安装，命令名为 `esk`。
 
 ```sh
 npm install -g engineering-skills
