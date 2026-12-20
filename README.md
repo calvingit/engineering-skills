@@ -4,7 +4,7 @@
 
 ## Skills
 
-- `to-spec` 调查现状、澄清需求并产出带 `R#` / `AC#` 编号的规格，默认使用 Markdown，在复杂 UI/UX 变化需要时生成交互式演示。
+- `to-spec` 调查现状、澄清需求并产出带 `R#` / `AC#` 编号的规格，用 Markdown 维护正文，按需生成 HTML 和交互演示。
 - `implement-spec` 按已确认规格制定方案、实施并记录逐项验收证据。
 - `code-review` 进行证据驱动的代码审查，默认输出 Markdown，并按需将同一份报告渲染为交互式 HTML。意见通过 Codex 批注或对话提供。
 
@@ -12,17 +12,17 @@
 
 可复制或链接 `skills/<名称>/`，保留子目录。`to-spec`、`implement-spec` 和 `code-review` 各自包含所需的模板与参考说明，普通 Markdown 输出无需 CLI。
 
-默认规格路径为 `docs/tasks/<日期>-<主题>/spec.md`；复杂 UI/UX 变化可按[交互式 Markdown 模板](skills/to-spec/assets/interactive-spec-template.md)补充演示并生成 `spec.html`。已有规格优先修订原文件。两种格式同时保留时标明权威来源和修订号，需求编号、验收关联及确认状态保持一致。用户通过 Codex 批注或对话提出修改，批注意见不自动定稿或授权实施。
+默认规格路径为 `docs/tasks/<日期>-<主题>/spec.md`。直接渲染[规格模板](skills/to-spec/assets/spec-template.md)即可得到离线 HTML。需要比较不同条件下的结果时，可在正文中加入[状态模拟片段](skills/to-spec/assets/simulation.md)。自定义操作原型单独提供，不重复维护需求和验收项。收到反馈后先修订 Markdown，再重新生成页面。批注意见不自动定稿或授权实施。
 
 共享 CLI 需要 Node.js 22+。临时使用可运行 `npx engineering-skills@0.1.0 doctor`。常用时可全局安装，命令名为 `esk`。
 
 ```sh
 npm install -g engineering-skills
-esk --help  # 确认包含 spec render，普通 Markdown 需先按模板添加规格头
+esk --help  # 检查 spec render 和 --locale 支持
 esk spec render spec.md spec.html
 ```
 
-规格页仅用于演示。直接用 Codex 批注或对话说明要改的地方，未提出修改的需求和验收项默认同意。未决问题仍需澄清。代码审查的无意见不代表批准、接受风险或授权修复。
+HTML 规格供阅读与演示。直接用 Codex 批注或对话说明要改的地方，未提出修改的需求和验收项默认同意。未决问题仍需澄清。代码审查的无意见不代表批准、接受风险或授权修复。
 
 ## 本地开发
 
@@ -31,9 +31,8 @@ Node.js 22+ 环境在仓库根目录运行以下命令。工作区通过 npm 锁
 ```sh
 npm ci
 npm run cli -- doctor
-npm run cli -- spec validate skills/to-spec/assets/interactive-spec-template.md
-npm run cli -- spec render skills/to-spec/assets/interactive-spec-template.md /tmp/spec.html
-npm run cli -- spec enhance skills/to-spec/assets/interactive-demo-template.html --output /tmp/spec-preview.html
+npm run cli -- spec validate skills/to-spec/assets/spec-template.md
+npm run cli -- spec render skills/to-spec/assets/spec-template.md /tmp/spec.html
 npm run cli -- review render skills/code-review/assets/example.md --output /tmp/review-preview.html
 ```
 

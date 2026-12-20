@@ -30,8 +30,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
             return parts;
         }""")
 
-    reference=folder/'reference.md'
-    reference.write_text('<Spec locale="zh-CN" />\n'+(root/'skills/to-spec/assets/spec-template.md').read_text())
+    reference=assets/'spec-template.md'
     subprocess.run([*esk,'render',reference,folder/'reference.html'],check=True)
     page.goto((folder/'reference.html').as_uri())
     expected_content=spec_content()
@@ -68,9 +67,9 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
         page.emulate_media(color_scheme='light')
         page.wait_for_function('document.documentElement.dataset.theme === "light"')
 
-    prototype=folder/'prototype.html'
-    subprocess.run([*esk,'enhance',assets/'interactive-demo-template.html','--output',prototype],check=True)
-    check_document(prototype)
+    page.goto((assets/'interactive-demo-template.html').as_uri())
+    assert page.locator('[id^="AC"],article').count()==0
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     tabs=page.locator('#preview button')
     original=['全部','待回复','未读']
     assert tabs.all_text_contents()==original
@@ -88,7 +87,8 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
 
     markdown=folder/'declarative.md'
     rendered=folder/'declarative.html'
-    template=(assets/'interactive-spec-template.md').read_text()
+    demo=(assets/'simulation.md').read_text()
+    template=reference.read_text().replace('## 目标与范围',demo+'\n## 目标与范围').replace('## 验收标准','## 验收标准 {#acceptance}')
     second=template.split('```esk-visual')[1].split('```')[0].replace('save-order','second')
     markdown.write_text(template+'\n```esk-visual'+second+'```\n')
     subprocess.run([*esk,'render',markdown,rendered],check=True)
@@ -101,7 +101,17 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     assert page.locator('[data-esk-visual="second"] [aria-current=true]').inner_text()=='全部 → 待回复 → 未读'
     assert page.evaluate('Object.keys(localStorage).every(key=>key==="engineering-skills.spec.theme")')
 
-    # Handwritten HTML prototypes can declare diagrams with top-level fields.
+    revised=folder/'revised.html'
+    markdown.write_text(template.replace('修订 1 · 草稿','修订 2 · 已确认').replace('保存失败」','请重新保存」'))
+    subprocess.run([*esk,'render',markdown,revised],check=True)
+    page.goto(revised.as_uri())
+    assert '修订 2 · 已确认' in page.inner_text('header')
+    assert '请重新保存' in page.inner_text('#AC4') and '保存失败' not in page.inner_text('#AC4')
+    assert page.locator('#AC4 a').get_attribute('href')=='#R2'
+    assert page.locator('#Q1').is_visible()
+    assert page.locator('[data-esk-visual="save-order"]').count()==1
+
+    # Existing HTML specs can declare diagrams with top-level fields.
     node={'id':'a','title':'Send','detail':'Send a message','layer':0}
     second={'id':'b','title':'Receive','detail':'Receive a message','layer':1}
     visuals={
@@ -112,15 +122,16 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     }
     extra='<script type="application/json" data-esk-visuals>'+json.dumps(visuals)+'</script>'
     source=folder/'handwritten.html'
-    source.write_text((assets/'interactive-demo-template.html').read_text().replace('</main>',extra+'</main>').replace('lang="zh-CN"','lang="en"'))
+    source.write_text((folder/'reference.html').read_text().replace('</main>',extra+'</main>').replace('lang="zh-CN"','lang="en"'))
     subprocess.run([*esk,'enhance',source,'--in-place'],check=True)
     page.goto(source.as_uri())
     assert page.locator('.esk-visuals svg').count()==4
     assert 'Follow system' in page.locator('.esk-theme').get_attribute('aria-label')
     simple=folder/'copy.md'
-    simple.write_text('<Spec locale="zh-CN" />\n# 修改按钮文字\n\n修订 1\n\n## 概览\n\n调整提示。\n\n## 需求\n### R1 更新文案\n\n## 验收标准\n- AC1 [R1](#R1) 显示新文案。')
-    subprocess.run([*esk,'render',simple,folder/'copy.html'],check=True)
+    simple.write_text('# 修改按钮文字\n\n修订 1\n\n## 概览\n\n调整提示。\n\n## 需求\n### R1 更新文案\n\n## 验收标准\n- AC1 [R1](#R1) 显示新文案。')
+    subprocess.run([*esk,'render',simple,folder/'copy.html','--locale','en'],check=True)
     page.goto((folder/'copy.html').as_uri())
+    assert 'Follow system' in page.locator('.esk-theme').get_attribute('aria-label')
     assert page.locator('nav a').all_text_contents()==['概览','需求','验收标准']
     assert page.locator('figure,.esk-visuals').count()==0
     assert not errors and not requests,(errors,requests)

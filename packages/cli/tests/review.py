@@ -77,6 +77,20 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     assert '未执行' in page.locator('#checks').inner_text()
     assert page.locator('#tour details').count() == 2
 
+    def review_content():
+        return page.evaluate('''() => {
+            const doc = document.querySelector('main').cloneNode(true);
+            doc.querySelectorAll('[id^="esk-visual-"]').forEach(node => node.remove());
+            return [...doc.querySelectorAll('section,article')].map(node => [node.id,node.textContent.trim()]);
+        }''')
+
+    expected = review_content()
+    plain = tmp / 'plain.html'
+    run('render', example_path.with_name('review-template.md'), plain)
+    page.goto(plain.as_uri())
+    assert review_content() == expected
+    assert not page.locator('[id^="esk-visual-"]').count()
+    page.goto(rendered.as_uri())
     sim = page.locator('#finding-F-001 #esk-visual-retry')
     assert sim.locator('svg').count() == 1
     assert page.locator('main > #esk-visual-retry').count() == 0
@@ -158,6 +172,9 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     assert 'F-001' in later_text and '本轮未报告' in later_text and '未复验' in later_text
     run('render', later_history, tmp / 'later-history.html')
     page.goto((tmp / 'later-history.html').as_uri())
+    assert page.locator('#finding-F-001').count() == 0
+    assert page.locator('#finding-F-002').is_visible()
+    assert '暂无法下结论' in page.locator('#verdict').inner_text()
     assert '本轮未报告' in page.locator('#history').inner_text()
     assert '未复验' in page.locator('#history').inner_text()
 

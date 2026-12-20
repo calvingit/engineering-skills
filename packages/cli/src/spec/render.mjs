@@ -23,13 +23,13 @@ function readComponents(source) {
   return data;
 }
 
-export function readSpec(input) {
+export function readSpec(input,localeOverride) {
   const raw = readFileSync(input,'utf8');
-  return /\.md$/i.test(input) ? compileSpec(raw) : raw;
+  return /\.md$/i.test(input) ? compileSpec(raw,localeOverride) : raw;
 }
 
-export function prepareSpec(input) {
-  const source = stripGenerated(readSpec(input));
+export function prepareSpec(input,localeOverride) {
+  const source = stripGenerated(readSpec(input,localeOverride));
   const {data,summary} = extractSpec(source,input);
   if (data.problems.length) throw Error(data.problems.join('\n'));
   const closing = /<\/body\s*>\s*(?:<\/html\s*>)?\s*$/i.exec(source);
@@ -53,9 +53,9 @@ export function prepareSpec(input) {
   return {render,summary};
 }
 
-export function enhance({input,output,'in-place':inPlace}) {
+export function enhance({input,output,locale:localeOverride,'in-place':inPlace}) {
   if (!!output===!!inPlace) throw Error('Choose --in-place or --output FILE');
   if (inPlace && /\.md$/i.test(input)) throw Error('Cannot replace Markdown in place. Use spec render.');
-  const html = prepareSpec(input).render();
+  const html = prepareSpec(input,localeOverride).render();
   writeFileSync(output??input,html,{flag:inPlace?'w':'wx'});
 }

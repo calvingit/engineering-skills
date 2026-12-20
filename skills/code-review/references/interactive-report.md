@@ -1,13 +1,15 @@
 # 交互式审查报告契约
 
-`code-review` 的 HTML 输出现直接读取同一份 Markdown 审查报告。Markdown 是唯一审查源，所有命令只接受 `.md` 输入。参考[可运行示例](../assets/example.md)和[审查模板](../assets/review-template.md)。
+`code-review` 的 HTML 输出直接读取同一份 Markdown 审查报告。Markdown 是唯一审查源，所有命令只接受 `.md` 输入。参考[可运行示例](../assets/example.md)和[审查模板](../assets/review-template.md)。
+
+先用 `esk --help` 核对命令。使用已核实的 `esk`，在本仓库也可用 `node <仓库绝对路径>/packages/cli/bin/esk.mjs`，不自动安装或升级。对话中已有同范围审查时，按模板整理成 Markdown，保留完整 base 和 head SHA。控件、标题和字段支持中文和英文，其他语言先确认。保留标识符、路径和证据，排除敏感日志与凭据。
 
 ```sh
 esk review validate review.md
 esk review render review.md review.html
 ```
 
-渲染器输出单栏、自包含 HTML。读者通过 Codex 批注或对话提出意见，处理前核对版本、范围和 Finding ID。没有意见不代表批准、接受风险或授权修复，报告也不保存人工处置状态。
+渲染器输出单栏、自包含 HTML。渲染后核对结论、范围、问题顺序、位置、阻塞理由、证据与限制。修订后从 Markdown 重新生成。渲染不可用时交付 Markdown 并说明限制。读者通过 Codex 批注或对话提出意见，处理前核对版本、范围和 Finding ID。没有意见不代表批准、接受风险或授权修复，报告也不保存人工处置状态。
 
 ## Front matter
 
@@ -115,4 +117,4 @@ esk review render with-history.md review.html
 
 ## 发布
 
-只有用户明确授权后才能发布到 PR。可用 `esk review publish review.md PR_URL --dry-run` 核对本地参数，正式发布后核对页面和关联提交。合成示例不能发布。
+只有用户明确授权后才能发布到 PR。先核对 GitHub PR Artifacts 最新文档、已登录的 `gh` 与官方扩展。离线测试不能证明线上兼容。可用 `esk review publish review.md PR_URL --dry-run` 核对本地参数，正式发布后核对页面和关联提交。合成示例不能发布。

@@ -1,3 +1,4 @@
+import {validateLocale} from '../shared/i18n.mjs';
 import {Marked,Renderer} from 'marked';
 import {readAsset,scriptJSON} from '../shared/embed.mjs';
 
@@ -32,10 +33,13 @@ function separateBlocks(lines) {
   }).join('\n');
 }
 
-export function compileSpec(markdown) {
+export function compileSpec(markdown,localeOverride) {
   const lines = markdown.replace(/\r\n?/g,'\n').split('\n');
-  const spec = /^<Spec locale="(zh-CN|en)" \/>$/.exec(lines.shift());
-  if (!spec) throw Error('Expected <Spec locale="zh-CN" /> or <Spec locale="en" /> on first line');
+  const spec = /^<Spec locale="(zh-CN|en)" \/>$/.exec(lines[0]);
+  if (spec) lines.shift();
+  else if (/^<Spec\b/.test(lines[0])) throw Error('Invalid Spec declaration. Expected locale="zh-CN" or locale="en"');
+  const locale = localeOverride ?? spec?.[1] ?? 'zh-CN';
+  validateLocale(locale);
   const tokens = md.lexer(separateBlocks(lines)).filter(t=>t.type!=='space');
   const [title,meta,...body] = tokens;
   if (title?.depth!==1 || !title.text.trim() || meta?.type!=='paragraph')
@@ -98,6 +102,6 @@ export function compileSpec(markdown) {
   if (anchor) throw Error('Incomplete anchor');
   closeArticle();
   const data=visuals.length ? `<script type="application/json" data-esk-visuals>${scriptJSON({visuals})}</script>` : '';
-  return `<!doctype html><html lang="${spec[1]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title.text)}</title><style>${readAsset('../spec/markdown.css')}</style></head>
+  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title.text)}</title><style>${readAsset('../spec/markdown.css')}</style></head>
 <body><header>${header}</header><main>${html.join('\n')}</main>${data}</body></html>`;
 }

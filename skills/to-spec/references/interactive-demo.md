@@ -1,20 +1,24 @@
-# 演示格式
+# HTML 规格与演示
 
-交付单栏、离线可用的 HTML。正文与图表使用用户指定语言，未指定时跟随对话。CLI 支持 `zh-CN` 和 `en`，只本地化控件。优先用项目已有的 `esk`，本仓库可用 `node <仓库绝对路径>/packages/cli/bin/esk.mjs`。先用 `esk --help` 核对命令，不自动安装或升级。
+## 从 Markdown 生成离线页面
 
-在 `main` 内用二级标题组织章节，先写「概览」。仅复杂 UI/UX 改动按需添加「UI/UX 演示」，简单改动省略整节和对应脚本。CLI 按实际二级标题生成水平吸顶导航，并在右下角固定一个主题切换按钮，无需手写导航或主题控件。
+普通[规格模板](../assets/spec-template.md)可以直接渲染。保留一级标题和紧随其后的修订信息段落、需求与验收编号及关联。独立行锚点须与紧邻的标题或列表项一致。需要固定章节链接时使用 `## 标题 {#slug}`。
 
-## 直接试用界面
+优先用项目已有的 `esk`，本仓库可用 `node <仓库绝对路径>/packages/cli/bin/esk.mjs`。先用 `esk --help` 核对命令，不自动安装或升级。
 
-[HTML 示例](../assets/interactive-demo-template.html)展示筛选栏。原型只需实现与需求有关的操作、结果和重置。把样式、脚本和演示数据放在文件内。用普通 DOM 文本展示需求和验收项，便于选择、引用和批注。
+```sh
+esk spec validate spec.md
+esk spec render spec.md spec.html
+esk spec extract spec.html
+```
 
-- `<html lang="zh-CN">` 或 `<html lang="en">` 指定语言，页头 `.meta` 写明日期、修订号和确认状态。
-- 需求与验收项各用完整元素包裹，元素 `id` 与正文编号一致。验收项用 `href="#R1"` 等链接到需求。章节按需添加稳定 ID。
-- `esk spec validate spec.html` 检查结构。运行 `esk spec enhance spec.html --output preview.html`。只修改手写部分，明确要更新原文件时才用 `--in-place`。没有 CLI 时可直接打开自包含原型，说明未运行自动检查。
+控件语言按 `render --locale en` 或 `--locale zh-CN`、可选首行 `<Spec locale="en" />` 或 `<Spec locale="zh-CN" />`、默认值 `zh-CN` 的顺序选择。英文规格没有声明时传入 `--locale en`。CLI 不翻译正文。
 
-## 在 Markdown 中插入图表
+输出路径必须尚不存在，修订后用新路径重新生成。核对来源路径、修订号、确认状态、R/AC/Q 编号、正文和链接。无法渲染时保留 Markdown，说明限制。读者通过 Codex 批注或对话反馈，页面不添加表单、同意按钮或提交服务。
 
-按[交互式 Markdown 示例](../assets/interactive-spec-template.md)编写。首行用 `<Spec locale="zh-CN" />` 或 `<Spec locale="en" />`，在一级标题后的第一段写修订信息。使用 `### R1 标题`、`- AC1 · [R1](#R1) 验收内容` 和 `### Q1 待确认问题`。原有独立行锚点可保留，编号须与紧邻的标题或列表项一致。可按 `## 标题 {#slug}` 指定章节 ID。
+## 按需添加交互
+
+将[状态模拟片段](../assets/simulation.md)按需改写并插入相关正文附近。正文应独立说明行为和依据。无需操作时省略演示章节与代码块。
 
 在相关文字旁放置 `esk-visual` 代码块。每块一个 JSON 对象，ID 以英文字母开头，后接字母、数字、下划线或连字符。同类型可出现多次，ID 不得重复。
 
@@ -22,6 +26,10 @@
 {"id":"save","type":"simulation","data":{"initial":"editing","states":[{"id":"editing","label":"调整中"},{"id":"saved","label":"已保存"}],"transitions":[{"from":"editing","to":"saved","event":"保存成功","explanation":"重新打开时沿用新顺序"}]}}
 ```
 
-支持 `simulation`、`sequence`、`flow`、`architecture` 和 `comparisons`。图片对比使用内嵌 PNG/JPEG，标明示意图或真实截图来源。正文不执行自定义脚本，不接受任意 HTML。手写 HTML 也可沿用 `<script type="application/json" data-esk-visuals>` 中按类型组织的图表数据，字符串中的小于号写为 `\u003c`。
+支持 `simulation`、`sequence`、`flow`、`architecture` 和 `comparisons`。图片对比使用内嵌 PNG/JPEG，标明示意图或真实截图来源。正文不执行自定义脚本，不接受任意 HTML。
 
-运行 `esk spec validate spec.md` 和 `esk spec render spec.md spec.html`。输出路径必须尚不存在。修订源文档后重新生成。用 `esk spec extract FILE [--section ID]` 核对正文和关联。结构校验无法证明演示正确。
+## 独立操作原型
+
+拖拽、自由编辑等需要自定义脚本时，参考[手写示例](../assets/interactive-demo-template.html)另附可离线打开的原型。只写操作、结果、重置和来源标识（Markdown 路径、修订号、相关编号），不要复制需求和验收正文。原型直接用浏览器打开，不作为完整规格传给 CLI。
+
+在桌面和窄屏检查排版、导航、主题和链接。有演示时验证变更前后、异常路径与重置，修改规格后重新核对演示。交付时说明源文件、实际生成的页面和未验证部分。结构校验无法证明交互正确。

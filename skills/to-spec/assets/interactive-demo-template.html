@@ -8,13 +8,9 @@
     *{box-sizing:border-box}
     :root{--bg:white;--fg:#17212e;--muted:#5e6b7b;--line:#d6dee6;--panel:#f5f8fa;--accent:#1262be;--bad:#b71e33}
     body{margin:auto;max-width:54rem;padding:clamp(1rem,5vw,3.5rem) 1rem 5rem;background:var(--bg);color:var(--fg);font:1rem/1.75 system-ui,sans-serif}
-    h1,h2,h3{line-height:1.4;margin:0 0 .45rem;text-wrap:balance}
-    h1{font-size:clamp(1.55rem,4vw,2.15rem)}
-    h2{font-size:1.3rem;margin-top:2rem}
-    h3{font-size:1.04rem;margin-top:1.15rem}
+    h1{line-height:1.4;margin:0 0 .45rem;text-wrap:balance;font-size:clamp(1.55rem,4vw,2.15rem)}
     p{margin:.3rem 0 .8rem}
     .meta,small,figcaption{font-size:.88rem;color:var(--muted)}
-    a{color:var(--accent);text-underline-offset:.2em}
     figure{margin:1.25rem 0;padding:clamp(.85rem,3vw,1.5rem);border:1px solid var(--line);border-radius:14px}
     .row{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
     .bar{padding:.8rem 0;border-bottom:1px solid var(--line)}
@@ -30,22 +26,15 @@
     #reset{border-color:transparent;margin-left:auto;color:var(--muted)}
     #status{margin:.9rem 0;min-height:1.75em}
     #status.error{color:var(--bad)}
-    ol{padding-left:0;list-style:none}
-    li{padding:.65rem 0;border-top:1px solid var(--line)}
-    :target{outline:2px solid var(--accent);outline-offset:4px}
-    [id]{scroll-margin-top:1rem}
     @media(max-width:480px){.bar small{width:100%}.bar{gap:.3rem}button,.tab{padding:.35rem .65rem}}
   </style>
 </head>
 <body>
   <header>
-    <p class="meta">需求规格示例 · 修订 1 · 草稿 · YYYY-MM-DD</p>
+    <p class="meta">操作示例 · spec.md · 修订 1 · R1、R2</p>
     <h1>调整会话筛选项的顺序</h1>
   </header>
   <main>
-    <h2 id="overview">概览</h2>
-    <p>客服每天先处理未读消息，希望把「未读」从筛选栏末尾移到首位，下次打开会话列表时仍能直接使用。</p>
-    <h2 id="prototype">UI/UX 演示</h2>
     <figure>
       <figcaption>点击下排任一非首位的筛选项，再模拟保存结果。操作只影响本页示例。</figcaption>
       <div class="row bar"><small>变更前</small><span class="tab">全部</span><span class="tab">待回复</span><span class="tab">未读</span></div>
@@ -57,41 +46,6 @@
         <button id="reset">重置</button>
       </div>
     </figure>
-    <h2 id="scope">目标与范围</h2>
-    <p>客服希望把常用筛选项放到最前面，再次进入列表时仍能按保存的顺序查看。跨设备同步是否纳入本次范围，待确认。</p>
-    <h2 id="context">现状与依据</h2>
-    <p>本示例假设筛选项按「全部 → 待回复 → 未读」固定显示，用户无法调整。实际项目中的顺序和行为尚未核实。</p>
-    <h2 id="requirements">需求</h2>
-    <article id="R1">
-      <h3>R1 调整并保存顺序</h3>
-      <p>客服可将选中的筛选项置顶并预览新顺序。保存成功后，同一账号在本机再次进入列表时沿用新顺序。</p>
-    </article>
-    <article id="R2">
-      <h3>R2 保存被明确拒绝后恢复顺序</h3>
-      <p>服务端明确拒绝保存时，恢复到上次保存的顺序并提示保存失败。这是待用户确认的建议，前提是接口能区分明确拒绝和请求超时。</p>
-    </article>
-    <h2 id="acceptance">验收标准</h2>
-    <ol>
-      <li id="AC1">AC1 · <a href="#R1">R1</a>：选择不在首位的筛选项并置顶，列表立即将它移到首位。</li>
-      <li id="AC2">AC2 · <a href="#R1">R1</a>：保存成功后，同一账号在本机重新进入列表，顺序与保存时一致。</li>
-      <li id="AC3">AC3 · <a href="#R2">R2</a>：服务端明确拒绝保存时，恢复到上次保存的顺序。</li>
-      <li id="AC4">AC4 · <a href="#R2">R2</a>：服务端明确拒绝保存时，提示「保存失败」。</li>
-    </ol>
-    <h2 id="decisions">决策与依据</h2>
-    <p>建议明确拒绝时恢复原顺序，避免用户误以为已生效。用户尚未确认，接口可行性也待核实。</p>
-    <h2 id="questions">待确认事项</h2>
-    <article id="Q1">
-      <h3>Q1 请求超时如何处理（影响定稿）</h3>
-      <p>无法确定服务端是否已保存时，应恢复原顺序、保留调整结果供重试，还是重新查询状态？影响 R2 和相关验收项。</p>
-    </article>
-    <article id="Q2">
-      <h3>Q2 补充使用场景（可选）</h3>
-      <p>请描述你最常调整顺序的场景，便于选择原型演示路径。</p>
-    </article>
-    <h2 id="revisions">修订记录</h2>
-    <ol>
-      <li>修订 1 · YYYY-MM-DD：初版草稿，待确认范围及失败处理规则。</li>
-    </ol>
   </main>
   <script>
     const initial=['全部','待回复','未读'];

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {compileSpec} from '../src/spec/markdown.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {cpSync,existsSync,mkdtempSync,readdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
@@ -8,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const cli=join(root,'packages/cli/bin/esk.mjs');
-const spec=join(root,'skills/to-spec/assets/interactive-demo-template.html');
+const spec=compileSpec(readFileSync(join(root,'skills/to-spec/assets/spec-template.md'),'utf8').replace('## 需求','## 需求 {#requirements}'));
 const report=join(root,'skills/code-review/assets/example.md');
 function temp(context) {
   const dir=mkdtempSync(join(tmpdir(),'esk test '));
@@ -22,7 +23,7 @@ function run(...args) {
 
 test('enhancement preserves spec data and is idempotent',context=>{
   const file=join(temp(context),'task.html');
-  writeFileSync(file,read(spec).replace('<main>','<main data-id="R1">'));
+  writeFileSync(file,spec.replace('<main>','<main data-id="R1">'));
   const original=run('spec','extract',file,'--json');
   assert.equal(JSON.parse(original).requirements.length,2);
   run('spec','enhance',file,'--in-place');
@@ -52,7 +53,7 @@ test('review validates separately and embeds diagrams on demand',context=>{
 
 test('validate and enhance reject the same malformed interactive specs',context=>{
   const file=join(temp(context),'invalid.html');
-  const html=read(spec);
+  const html=spec;
   for (const invalid of [
     html.replace('lang="zh-CN"','lang="fr"'),
     html.replace('lang="zh-CN"',''),

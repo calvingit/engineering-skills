@@ -9,8 +9,8 @@ const help = `esk ${pkg.version} · Node.js 22+
   esk doctor [--json]
   esk spec extract FILE [--section ID] [--json]
   esk spec validate FILE
-  esk spec render FILE.md (--output HTML | HTML)
-  esk spec enhance FILE (--in-place | --output FILE)
+  esk spec render FILE.md (--output HTML | HTML) [--locale zh-CN|en]
+  esk spec enhance FILE.html (--in-place | --output HTML)
   esk review validate REVIEW.md
   esk review render REVIEW.md (--output HTML | HTML)
   esk review compare PREVIOUS.md CURRENT.md HISTORY.md [--output HISTORY.md]
@@ -45,14 +45,16 @@ async function run() {
   if (domain==='review' && command==='validate') return console.log(readReview(options().input).reportId);
   if (domain==='spec') {
     if (command==='render') {
-      const {input,second,output}=options(['output'],[],2);
+      const {input,second,output,locale}=options(['output','locale'],[],2);
       if (!/\.md$/i.test(input) || !!second===!!output) throw Error(help);
       const {enhance}=await import('../src/spec/render.mjs');
-      return enhance({input,output:output??second});
+      return enhance({input,output:output??second,locale});
     }
     if (command==='enhance') {
       const {enhance}=await import('../src/spec/render.mjs');
-      return enhance(options(['output'],['in-place']));
+      const params=options(['output'],['in-place']);
+      if (/\.md$/i.test(params.input)) throw Error('Use spec render for Markdown. spec enhance requires an HTML spec.');
+      return enhance(params);
     }
     if (command==='validate') {
       const {prepareSpec}=await import('../src/spec/render.mjs');

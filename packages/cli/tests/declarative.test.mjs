@@ -11,8 +11,7 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const cli=join(root,'packages/cli/bin/esk.mjs');
 const template=join(root,'skills/to-spec/assets/spec-template.md');
-const htmlTemplate=join(root,'skills/to-spec/assets/interactive-demo-template.html');
-const interactiveTemplate=join(root,'skills/to-spec/assets/interactive-spec-template.md');
+const simulation=join(root,'skills/to-spec/assets/simulation.md');
 const read=file=>readFileSync(file,'utf8');
 function setup(t) {
   const dir=mkdtempSync(join(tmpdir(),'esk declarative '));
@@ -64,24 +63,38 @@ test('Markdown spec renders, validates and extracts with both output forms',t=>{
   assert.match(data.requirements[0].text,/保存用户设置/);
   assert.deepEqual(data.acceptance[0].refs,['R1']);
   assert.match(run('spec','extract',file,'--section','requirements').stdout,/保存用户设置/);
-  assert.equal(run('spec','enhance',file,'--in-place').status,1);
+  for(const args of [['--in-place'],['--output',join(dir,'wrong.html')]]) {
+    const result=run('spec','enhance',file,...args);
+    assert.equal(result.status,1);
+    assert.match(result.stderr,/spec render/);
+  }
   assert.equal(read(file),source);
   assert.match(extracted.stdout,/AC1/);
 });
 
-test('template syntax and existing HTML remain accepted',t=>{
-  const dir=setup(t),file=join(dir,'template.md');
-  writeFileSync(file,'<Spec locale="zh-CN" />\n'+read(template));
-  for(const path of [file,htmlTemplate]) {
-    const result=run('spec','validate',path);
+test('plain template renders directly, with CLI locale taking precedence over optional metadata',t=>{
+  const dir=setup(t), file=join(dir,'spec.md');
+  const valid=run('spec','validate',template);
+  assert.equal(valid.status,0,valid.stderr);
+  for(const [name,header,override,expected] of [
+    ['default','','','zh-CN'],['flag','','en','en'],['header','en','','en'],['override','en','zh-CN','zh-CN']
+  ]) {
+    const input=header ? file : template, output=join(dir,name+'.html');
+    if(header) writeFileSync(file,`<Spec locale="${header}" />\n`+read(template));
+    const result=run('spec','render',input,output,...(override?['--locale',override]:[]));
     assert.equal(result.status,0,result.stderr);
+    assert.ok(read(output).includes(`<html lang="${expected}">`));
+    const extract=path=>JSON.parse(run('spec','extract',path,'--json').stdout);
+    assert.deepEqual(extract(output),extract(template));
+    assert.equal(run('spec','validate',output).status,0);
   }
+  assert.match(run('spec','render',template,join(dir,'invalid.html'),'--locale','fr').stderr,/locale/);
 });
 
 test('invalid declarative contracts fail without modifying input',t=>{
   const file=join(setup(t),'invalid.md');
   const invalid=[
-    source.replace('<Spec locale="zh-CN" />\n',''),
+    source.replace('<Spec locale="zh-CN" />','<Spec />'),
     source.replace('zh-CN','fr'),
     source.replace('### R1','### R2'),
     source+'\n<Question id="Q1" type="text" required="true">\n回答\n</Question>',
@@ -114,7 +127,7 @@ test('Markdown rejects raw HTML and escapes fenced code',t=>{
 
 test('spec is a standalone demo without review sessions or stored decisions',t=>{
   const dir=setup(t), file=join(dir,'draft.md'), html=join(dir,'draft.html');
-  writeFileSync(file,read(interactiveTemplate));
+  writeFileSync(file,read(template)+'\n'+read(simulation));
   const output=prepareSpec(file).render();
   writeFileSync(html,output);
   assert.equal(prepareSpec(html).render(),output);
