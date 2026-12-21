@@ -4,6 +4,26 @@
 
 Node.js 22+。用 `esk --help` 查看命令，`esk doctor --json` 核对包名、版本和 Pele 依赖。在仓库根目录用 `node packages/cli/bin/esk.mjs` 代替下文的 `esk`，在 `packages/cli/` 下用 `node bin/esk.mjs`。用同一版本渲染、校验和提取规格，避免全局命令与本地版本对 HTML 结构的要求不同。
 
+## 发布
+
+CLI 使用 GitHub Actions 的 npm Trusted Publisher 发布。首次发布前，在 npm 包 Access 设置中添加 GitHub Actions 连接，仓库填写 `calvingit/engineering-skills`，workflow 填写 `publish.yml`，并开启 `Allow npm publish`。发布时不需要本地 OTP 或 npm token。
+
+在 `packages/cli/package.json` 和锁文件中更新版本后推送到 `main`，手动触发：
+
+```sh
+gh workflow run publish.yml --ref main
+gh run watch --exit-status
+```
+
+发布完成后验证 registry 和实际 CLI：
+
+```sh
+npm view engineering-skills version dist-tags --json
+cd "$(mktemp -d)"
+npx --yes --prefer-online engineering-skills@1.0.0 --version
+npx --yes --prefer-online engineering-skills@1.0.0 doctor --json
+```
+
 - `esk spec extract spec.html [--section ID] [--json]` 读取正文，`esk spec validate spec.html` 同时检查编号、链接、覆盖范围、图表数据和交互演示所需的文档结构。
 - `esk spec enhance spec.html --output preview.html` 为已有的完整 HTML 规格注入主题与图表。仅接受 HTML 规格，明确指定 `--in-place` 时才覆盖原文件。Markdown 请用 `spec render`。
 - 交给 CLI 的 HTML 规格必须声明 `lang="zh-CN"` 或 `lang="en"`，CLI 本地化控件而不翻译正文。规格仅展示内容和交互演示，意见通过 Codex 内置批注或对话发送。

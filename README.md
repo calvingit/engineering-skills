@@ -25,6 +25,24 @@ esk --help  # 检查 spec render 和 --locale 支持
 esk spec render spec.md spec.html
 ```
 
+### 发布 CLI
+
+CLI 通过 GitHub Actions 的 npm Trusted Publisher 发布，不在本地保存 npm token。首次发布前，在 npm 包的 Access 设置中添加 GitHub Actions Trusted Publisher，填写仓库 `calvingit/engineering-skills` 和 workflow `publish.yml`，并允许 `npm publish`。
+
+更新 `packages/cli/package.json`、`package-lock.json` 和相关文档中的版本号后，提交并推送到 `main`，再手动触发发布 workflow：
+
+```sh
+gh workflow run publish.yml --ref main
+gh run watch --exit-status
+```
+
+发布 workflow 使用 Node.js 24、最新 npm 和 provenance。发布完成后检查 npm registry：
+
+```sh
+npm view engineering-skills version dist-tags --json
+npm view engineering-skills@1.0.0 bin dist.tarball --json
+```
+
 HTML 规格供阅读与演示。直接用 Codex 批注或对话说明要改的地方，未提出修改的需求和验收项默认同意。未决问题仍需澄清。代码审查的无意见不代表批准、接受风险或授权修复。
 
 ## 本地开发
@@ -47,6 +65,13 @@ npm run cli -- review render skills/code-review/assets/example.md --output /tmp/
 
 - `npm test` 检查命令、独立 Skill 引用和 npm 包内容。
 - `npm run test:browser` 需要 Python Playwright 和 Chromium，设置 `CHROMIUM_PATH` 指向浏览器。测试使用模拟发布命令。
+- 发布后的 CLI 可在临时目录中强制在线验证，避免本地 npm 缓存影响结果。
+
+```sh
+cd "$(mktemp -d)"
+npx --yes --prefer-online engineering-skills@1.0.0 --version
+npx --yes --prefer-online engineering-skills@1.0.0 doctor --json
+```
 - `evals/` 保留代码审查评测，包含刻意构造的缺陷样本。
 
 两个项目的原始历史通过合并提交保留。根目录保留 html-spec 原有的 LICENSE。code-review 导入时没有独立的许可证文件，公开分发前需确认其授权范围。
