@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {messagesFor} from '../shared/i18n.mjs';
 import {readReview} from './render.mjs';
 import {validateExtras} from './validate.mjs';
+import {dirname} from 'node:path';
 import {parseReview} from './markdown.mjs';
 
 const {positionals,values}=parseArgs({allowPositionals:true,options:{output:{type:'string'}}});
@@ -55,7 +56,7 @@ function renderHistory(r,locale){
 const raw=readFileSync(newPath,'utf8').replace(/\r\n?/g,'\n');
 const source=raw.replace(/\n*##\s+(?:审查历史|Review history)\s*\n[\s\S]*$/,'').trimEnd()+'\n';
 const markdown=source+'\n'+renderHistory(history,b.locale);
-const parsed=parseReview(markdown);
+const parsed=parseReview(markdown,dirname(newPath));
 if(parsed.history.rounds.length!==history.rounds.length)throw Error('Generated history could not be read back');
 validateExtras(parsed);
 writeFileSync(out,markdown,{flag:'wx',mode:0o600});

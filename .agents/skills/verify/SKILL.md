@@ -10,7 +10,7 @@ description: 根据 engineering-skills 的改动验证 Skill、CLI、规格及�
 ## 准备与基础检查
 
 1. 在仓库根目录使用 Node.js 22+。依赖缺失时，经授权可在包含本次改动的隔离副本运行 `npm ci --ignore-scripts --no-audit --no-fund`。核对源码一致后从副本根目录验证。
-2. 使用 `node packages/cli/bin/esk.mjs doctor` 查看包名、版本、Node 和 Pele。下文的 `esk` 均指这个本地入口，避免全局命令或 npx 命中其他版本。输出写入新临时目录。
+2. 使用 `node packages/cli/bin/esk.mjs doctor` 查看包名、版本、Node 和 `marked`。下文的 `esk` 均指这个本地入口，避免全局命令或 npx 命中其他版本。输出写入新临时目录。
 3. 运行一次 `npm test`，检查 CLI、模板、`skills/` 内部引用和 npm 包内容。另行核对项目本地的 `.agents/skills/verify/`。
 
 ## Skill 行为

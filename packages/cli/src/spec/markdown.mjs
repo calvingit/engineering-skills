@@ -1,6 +1,7 @@
 import {validateLocale} from '../shared/i18n.mjs';
 import {Marked,Renderer} from 'marked';
 import {readAsset,scriptJSON} from '../shared/embed.mjs';
+import {loadDemoContent,parseDemoHeader,validateDemos} from '../shared/demo.mjs';
 
 const escape = value => value.replace(/[&<>"']/g, c => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
@@ -9,7 +10,7 @@ const escape = value => value.replace(/[&<>"']/g, c => ({
 // Only top-level spec blocks are interpreted. Markdown never executes JSX or HTML.
 const md = new Marked({renderer:{
   html() { throw Error('Raw HTML is not allowed in a Markdown spec'); },
-  image() { throw Error('Use a comparison with embedded images'); },
+  image() { throw Error('Use an esk-demo block for embedded visuals or images'); },
   link({href,tokens}) {
     if (!/^(?:#[A-Za-z][\w-]*$|https?:\/\/|mailto:)/i.test(href)) throw Error('Unsafe link');
     return `<a href="${escape(href)}">${this.parser.parseInline(tokens)}</a>`;
@@ -33,7 +34,7 @@ function separateBlocks(lines) {
   }).join('\n');
 }
 
-export function compileSpec(markdown,localeOverride) {
+export function compileSpec(markdown,localeOverride,baseDir) {
   const lines = markdown.replace(/\r\n?/g,'\n').split('\n');
   const spec = /^<Spec locale="(zh-CN|en)" \/>$/.exec(lines[0]);
   if (spec) lines.shift();
@@ -45,7 +46,7 @@ export function compileSpec(markdown,localeOverride) {
   if (title?.depth!==1 || !title.text.trim() || meta?.type!=='paragraph')
     throw Error('Expected a title and revision paragraph');
   const header = md.parser([meta]).replace(/^<p>/,'<p class="meta">')+md.parser([title]);
-  const visuals=[], html=[];
+  const demos=[], html=[];
   let anchor, article;
   function closeArticle() {
     if (article) html.push('</article>');
@@ -71,7 +72,7 @@ export function compileSpec(markdown,localeOverride) {
       }
       const slug=token.depth===2 && /\s+\{#([A-Za-z][\w-]*)\}$/.exec(token.text);
       if (slug) {
-        if (/^(?:(?:R|AC|Q)\d+$|esk-|pele-license$)/.test(slug[1])) throw Error('Reserved section id');
+        if (/^(?:(?:R|AC|Q)\d+$|esk-)/.test(slug[1])) throw Error('Reserved section id');
         const label=token.text.slice(0,slug.index);
         html.push(`<h2 id="${slug[1]}">${md.parseInline(label)}</h2>`);
       } else html.push(md.parser([token]));
@@ -89,19 +90,23 @@ export function compileSpec(markdown,localeOverride) {
       }
     }
     if (anchor) throw Error('Misplaced anchor '+anchor);
-    if (token.type==='code' && token.lang==='esk-visual') {
-      if (!/\n {0,3}(`{3,}|~{3,})\s*$/.test(token.raw)) throw Error('Invalid visualization block');
-      const visual=JSON.parse(token.text);
-      if (typeof visual?.id!=='string' || !/^[A-Za-z][\w-]*$/.test(visual.id)) throw Error('Invalid visual id');
-      visuals.push(visual);
-      html.push(`<div data-esk-visual="${visual.id}"></div>`);
+    if (token.type==='code' && /^esk-demo(?:\s|$)/.test((token.lang??'').trim())) {
+      if (!/\n {0,3}(`{3,}|~{3,})\s*$/.test(token.raw)) throw Error('Invalid esk-demo block');
+      const attrs = parseDemoHeader(token.lang);
+      const content = loadDemoContent(attrs, token.text, baseDir);
+      const demo = {id: attrs.id, html: content};
+      if (attrs.title) demo.title = attrs.title;
+      if (attrs.height) demo.height = attrs.height;
+      demos.push(demo);
+      html.push(`<div data-esk-demo="${demo.id}"></div>`);
       continue;
     }
     html.push(md.parser([token]));
   }
   if (anchor) throw Error('Incomplete anchor');
   closeArticle();
-  const data=visuals.length ? `<script type="application/json" data-esk-visuals>${scriptJSON({visuals})}</script>` : '';
+  if (demos.length) validateDemos(demos);
+  const data=demos.length ? `<script type="application/json" data-esk-demos>${scriptJSON(demos)}</script>` : '';
   return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title.text)}</title><style>${readAsset('../spec/markdown.css')}</style></head>
 <body><header>${header}</header><main>${html.join('\n')}</main>${data}</body></html>`;
 }

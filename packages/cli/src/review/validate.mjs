@@ -1,11 +1,11 @@
-import {validateComponents} from '../shared/validate.mjs';
+import {validateDemos} from '../shared/demo.mjs';
 const id=s=>typeof s==='string'&&/^[A-Za-z0-9_-]+$/.test(s);
 const txt=s=>typeof s==='string'&&!!s.trim();
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const unique=a=>new Set(a).size===a.length;
 const require=(condition,message)=>{if(!condition)throw Error(message)};
 export function validateExtras(r){
- validateComponents(r);
+ if(r.demos!==undefined)validateDemos(r.demos,r.findings);
  if(r.history!==undefined){const h=r.history;require(h&&Array.isArray(h.rounds)&&h.rounds.length>0&&h.rounds.length<=20&&Array.isArray(h.changes)&&h.changes.length<=1000,'Invalid review history');require(h.rounds.every(x=>x&&/^[a-f0-9]{40}$/.test(x.headSha)&&/^[a-f0-9]{64}$/.test(x.reportId)&&['APPROVE','REQUEST CHANGES','INCONCLUSIVE'].includes(x.verdict)&&integer(x.blockers,0,10000)&&integer(x.required,0,10000)&&integer(x.passed,0,x.required))&&unique(h.rounds.map(x=>x.reportId)),'Invalid historical rounds');require(h.changes.every(x=>x&&id(x.id)&&txt(x.title)&&['new','changed','unchanged','not_reported'].includes(x.status))&&unique(h.changes.map(x=>x.id)),'Invalid finding changes');
   require(Object.keys(h).every(key=>['rounds','changes','checks'].includes(key)),'Invalid review history field');
   const prior=h.changes.filter(c=>c.status!=='new');

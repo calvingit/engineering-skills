@@ -63,11 +63,7 @@ test('Markdown spec renders, validates and extracts with both output forms',t=>{
   assert.match(data.requirements[0].text,/保存用户设置/);
   assert.deepEqual(data.acceptance[0].refs,['R1']);
   assert.match(run('spec','extract',file,'--section','requirements').stdout,/保存用户设置/);
-  for(const args of [['--in-place'],['--output',join(dir,'wrong.html')]]) {
-    const result=run('spec','enhance',file,...args);
-    assert.equal(result.status,1);
-    assert.match(result.stderr,/spec render/);
-  }
+  assert.equal(run('spec','enhance',file,'--in-place').status,1);
   assert.equal(read(file),source);
   assert.match(extracted.stdout,/AC1/);
 });
@@ -102,7 +98,12 @@ test('invalid declarative contracts fail without modifying input',t=>{
     source+'\n[unsafe](javascript:alert(1))',
     source+'\n![image](https://example.com/test.png)',
     source+'\n<Unknown />',
-    source+'\n```esk-visual\n{"id":"v1","type":"unknown","data":{}}\n```\n'
+    source+'\n```esk-demo\n<p>missing id</p>\n```\n',
+    source+'\n```esk-demo id=1bad\n<p>bad id</p>\n```\n',
+    source+'\n```esk-demo id=dup\n<p>a</p>\n```\n```esk-demo id=dup\n<p>b</p>\n```\n',
+    source+'\n```esk-demo id=empty\n```\n',
+    source+'\n```esk-demo id=tall height=5000\n<p>too tall</p>\n```\n',
+    source+'\n```esk-demo id=badattr foo=bar\n<p>x</p>\n```\n',
   ];
   for(const content of invalid) {
     writeFileSync(file,content);
@@ -130,10 +131,10 @@ test('spec is a standalone demo without review sessions or stored decisions',t=>
   writeFileSync(file,read(template)+'\n'+read(simulation));
   const output=prepareSpec(file).render();
   writeFileSync(html,output);
-  assert.equal(prepareSpec(html).render(),output);
+  assert.equal(run('spec','validate',html).status,0);
   assert.doesNotMatch(output,/draft.json|esk-feedback|specOutcome|发送反馈|规格评审|<textarea|<select/);
-  assert.match(output,/data-esk-visual="save-order"/);
-  assert.doesNotMatch(run('--help').stdout,/spec serve|<spec\|review> serve/);
+  assert.match(output,/data-esk-demo="save-order"/);
+  assert.doesNotMatch(run('--help').stdout,/spec serve|spec enhance|<spec\|review> serve/);
   assert.equal(run('spec','serve',file,'--no-open').status,1);
 });
 
@@ -146,7 +147,7 @@ test('unanchored IDs and consecutive acceptance items work in English',t=>{
   assert.match(prepareSpec(file).render(),/Follow system/);
 });
 
-test('Markdown review parses aligned content, visuals and report identity',t=>{
+test('Markdown review parses aligned content, demos and report identity',t=>{
   const dir=setup(t),file=join(dir,'review.md');
   const source=read(join(root,'skills/code-review/assets/example.md'));
   const check=text=>{writeFileSync(file,text);return readReview(file)};
@@ -155,8 +156,9 @@ test('Markdown review parses aligned content, visuals and report identity',t=>{
   assert.equal(review.findings[0].blockingReason.startsWith('重试是正常的失败恢复操作'),true);
   assert.equal(review.findings[0].recommendation.startsWith('本地队列保留'),true);
   assert.match(review.findings[0].triggerHtml,/消息 A/);
-  assert.equal(review.visuals.length,1);
-  assert.equal(review.visuals[0].relatedFinding,'F-001');
+  assert.equal(review.demos.length,1);
+  assert.equal(review.demos[0].id,'retry');
+  assert.equal(review.demos[0].relatedFinding,'F-001');
   assert.match(review.unknowns, /跨请求去重/);
   assert.match(review.limitations,/不能作为合并或发布授权/);
   assert.notEqual(check(source.replace('本地队列保留首次发送的编号','重试沿用首次发送的编号')).reportId,review.reportId);
@@ -164,7 +166,7 @@ test('Markdown review parses aligned content, visuals and report identity',t=>{
   assert.throws(()=>check(source.replace('**审查结论：** REQUEST CHANGES','**审查结论：** APPROVE')),/does not match/);
   assert.throws(()=>check(source.replace('- **阻塞理由：** 重试是正常的失败恢复操作，却会造成用户可见的重复消息，属于本次改动引入的数据完整性问题。\n','')),/blocking rationale/);
   assert.throws(()=>check(source.replace('## 待澄清事项','## 待澄清事项\n\n<script>alert(1)</script>\n')),/Raw HTML/);
-  assert.throws(()=>check(source+'\n## 交互式演示\n\n```esk-visual\n{"id":"absent","type":"simulation","data":{},"relatedFinding":"F-999"}\n```\n'),/Invalid visual|related/);
+  assert.throws(()=>check(source+'\n## 交互式演示\n\n```esk-demo id=absent finding=F-999\n<p>x</p>\n```\n'),/related finding/);
   assert.throws(()=>check(source.replace('## 限制','## 未知章节\n\n内容\n\n## 限制')),/Unknown review section/);
   const jsonInput=join(dir,'json-input.json');writeFileSync(jsonInput,'{}');
   assert.throws(()=>readReview(jsonInput),/Markdown/);
@@ -225,14 +227,14 @@ verdict: APPROVE
   assert.match(read(output),/APPROVE/);
 });
 
-test('code-review template and interactive example differ only by the optional visual',()=>{
+test('code-review template and interactive example differ only by the optional demo',()=>{
   const canonical=read(join(root,'skills/code-review/assets/review-template.md'));
   const example=read(join(root,'skills/code-review/assets/example.md'));
-  assert.equal(example.replace(/```esk-visual[\s\S]*?```\n\n/,''),canonical);
+  assert.equal(example.replace(/```esk-demo[\s\S]*?```\n\n/,''),canonical);
   const plain=readReview(join(root,'skills/code-review/assets/review-template.md'));
   const interactive=readReview(join(root,'skills/code-review/assets/example.md'));
-  assert.equal(plain.visuals,undefined);
-  assert.equal(interactive.visuals.length,1);
+  assert.equal(plain.demos,undefined);
+  assert.equal(interactive.demos.length,1);
   for(const key of ['verdict','summary','scope','findings','changes','evidence','tour','unknowns','limitations']){
     assert.deepEqual(plain[key],interactive[key],key);
   }

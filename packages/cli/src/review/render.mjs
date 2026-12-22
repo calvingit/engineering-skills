@@ -1,12 +1,13 @@
-import {diagrams,scriptJSON} from '../shared/embed.mjs';
+import {scriptJSON} from '../shared/embed.mjs';
 import {messagesFor,validateLocale} from '../shared/i18n.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
+import {dirname} from 'node:path';
 import {createHash} from 'node:crypto';
 import {validateExtras} from './validate.mjs';
 import {parseReview} from './markdown.mjs';
 export function readReview(input){
  if(!/\.md$/i.test(input))throw Error('Review source must be a Markdown file');
- const raw=readFileSync(input,'utf8'), r=parseReview(raw);
+ const raw=readFileSync(input,'utf8'), r=parseReview(raw,dirname(input));
  const fail=m=>{throw Error(m)}, str=(o,k)=>{if(typeof o[k]!=='string'||!o[k].trim())fail('Invalid '+k)};
  for(const k of ['repository','title','baseSha','headSha','summary','scope','verdict'])str(r,k);
  if(r.schemaVersion!==1)fail('Expected report schemaVersion 1');
@@ -34,11 +35,12 @@ function renderHtml(r){
    return messages[key].replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   })
   .replace('__MESSAGES__',()=>scriptJSON(messages));
- const styles=['theme','navigation','visuals'].map(name=>read('../shared/'+name+'.css')).join('\n');
- const scripts=['../shared/components.js','../shared/theme.js','../shared/navigation.js','./visuals.js'].map(read).join('\n');
+ const hasDemos=Boolean(r.demos?.length);
+ const styles=['theme','navigation',...(hasDemos?['demo']:[])].map(name=>read('../shared/'+name+'.css')).join('\n');
+ const scripts=[...(hasDemos?['../shared/demo-host.js']:[]),'../shared/theme.js','../shared/navigation.js','./ui.js'].map(read).join('\n');
  return template.replace('</head>',()=>'<style>'+styles+'</style></head>')
   .replace('__REVIEW_DATA__',()=>scriptJSON(r))
-  .replace('</body>',()=>diagrams(r)+'<script>'+scripts+'</script></body>');
+  .replace('</body>',()=>'<script>'+scripts+'</script></body>');
 }
 export function render(input,output){
  const r=readReview(input);

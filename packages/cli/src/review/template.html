@@ -25,7 +25,9 @@ a{color:var(--accent)}
 .row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
 .tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 10px;font-size:.8rem}
 .bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}
-#items>article,#visual-diff>article,details{border:1px solid var(--line);border-radius:10px;padding:1rem;margin:.8rem 0}
+#items>article,details{border:1px solid var(--line);border-radius:10px;padding:1rem;margin:.8rem 0}
+.history-list{list-style:none;padding:0}.history-list li{border-bottom:1px solid var(--line);padding:8px 0}.history-list li:last-child{border-bottom:0}
+section[tabindex]:focus{outline:2px solid var(--accent);outline-offset:3px}
 #items>article{scroll-margin-top:1rem;padding:clamp(.9rem,3vw,1.35rem)}
 #items>article:target{border-color:var(--accent)}
 #items>article>details{border:0;padding:0;margin-bottom:0}

@@ -83,13 +83,24 @@ demo: true
 
 ## 交互式演示
 
-在需要解释的 Finding 内放置 `esk-visual` 代码块，它会跟随该问题显示。独立的演示可放在 `## 交互式演示`。每个块包含一个对象 `{id,type,data}`，ID 在同一报告中唯一。
+在需要解释的 Finding 内放置 `esk-demo` 代码块，它会跟随该问题显示；独立的演示可放在 `## 交互式演示`（可选 `finding=F-001` 关联到具体 Finding）。支持内联 HTML 片段/完整文档，或通过 `src=./demos/xxx.html` 引用同目录下的独立 HTML 文件（渲染时内联到输出页面）：
 
-```esk-visual
-{"id":"retry","type":"simulation","data":{"initial":"idle","states":[{"id":"idle","label":"等待发送"},{"id":"sent","label":"已发送"}],"transitions":[{"from":"idle","to":"sent","event":"发送","explanation":"仅在模型中演示。"}]}}
+````md
+```esk-demo id=retry title="回执丢失后重试对比" height=300
+<style>/* 直接复用宿主主题变量 var(--bg), var(--panel), var(--fg), var(--line), var(--accent), var(--bad), var(--ok) */</style>
+<div>...</div>
+<script>/* 自动播放动图、微交互沙箱或并排对比 */</script>
 ```
+````
 
-支持 `simulation`、`sequence`、`flow`、`architecture` 和 `comparisons`。交互图表只帮助解释结论，不能替代证据；真实截图与示意图必须明确区分。`comparisons` 使用内嵌 PNG/JPEG，禁止外部图片地址和任意 HTML/SVG。
+- **属性**：`id` 必填且在同一报告内唯一（字母开头，仅含字母/数字/`_`/`-`）；`title` 可选；`height` 可选（初始高度 `120–2400`，挂载后自动随内容撑开）；`finding` 可选；`src` 可选（相对 `.html`/`.htm` 路径，不能越出源目录，且块体必须为空）。
+- **沙箱与离线隔离**：每个 `esk-demo` 会被渲染进 `<iframe sandbox="allow-scripts" srcdoc="...">` 并注入严格离线 CSP（禁止一切网络请求、禁止访问宿主 DOM 与存储）。宿主通过 `postMessage` 自动同步浅/深主题（写入 `data-theme` 并派发 `esk-theme` 事件）与自适应高度。单块不超过 2 MB，整份报告不超过 6 MB。
+- **体验基线**：
+  - 优先**默认自动播放**（带暂停/重播控制），让读者一眼看懂缺陷，而非强迫逐个点按钮；
+  - 缺陷与重构类优先**左右/上下并排对比**（当前实现 vs 修复方案）；
+  - 按问题形态自由选择媒介（动画 SVG 时序/竞态、微交互 UI 沙箱、参数实验、带来源标注的内嵌截图对比），不被固定图表类型限制；
+  - 响应浅/深主题，在窄屏下不横向溢出；复杂演示生成后用浏览器检查排版与控制台无报错。
+- 交互演示只帮助解释结论，不能替代执行证据；使用真实截图时必须明确标注环境与来源，并确保已脱敏。
 
 ## 复审
 

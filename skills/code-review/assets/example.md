@@ -30,27 +30,104 @@ demo: true
 - **反证与限制：** 如果服务端另有跨编号去重机制，或者调用方始终复用原编号，结论需要重新评估。应核对写入记录和去重键。
 - **建议方向：** 本地队列保留首次发送的编号，手动重试沿用该编号。补充回执丢失后的集成测试，断言服务端只保留一条消息。
 
-```esk-visual
-{
-  "id": "retry",
-  "type": "simulation",
-  "data": {
-    "initial": "s0",
-    "states": [
-      {"id": "s0", "label": "等待发送"},
-      {"id": "s1", "label": "已保存 A"},
-      {"id": "s2", "label": "客户端超时"},
-      {"id": "s3", "label": "两条消息"},
-      {"id": "s4", "label": "一条消息"}
-    ],
-    "transitions": [
-      {"from": "s0", "to": "s1", "event": "发送 A", "explanation": "服务端保存消息 A。"},
-      {"from": "s1", "to": "s2", "event": "回执丢失", "explanation": "客户端显示超时，服务端仍有 A。"},
-      {"from": "s2", "to": "s3", "event": "换编号 B 重试", "explanation": "B 是新编号，服务端再次保存。"},
-      {"from": "s2", "to": "s4", "event": "沿用 A 重试", "explanation": "相同编号命中服务端去重规则，返回已有结果。"}
-    ]
+```esk-demo id=retry title="回执丢失后重试：换新编号 vs 沿用原编号" height=300
+<style>
+  .wrap{display:grid;gap:10px}
+  .ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+  .ctrl button{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
+  .ctrl button:hover{border-color:var(--accent)}
+  .step{margin-left:auto;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .card{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--panel)}
+  .card h4{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .pill{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid currentColor}
+  .bad{color:var(--bad)}.ok{color:var(--ok)}
+  svg{display:block;width:100%;height:auto}
+  .box{fill:var(--bg);stroke:var(--line);stroke-width:1.4}
+  .lbl{fill:var(--fg);font-size:11px;font-weight:600;text-anchor:middle}
+  .sub{fill:var(--muted);font-size:10px;text-anchor:middle}
+  .msg{font-size:10px;font-weight:600;text-anchor:middle}
+  .line{stroke:var(--line);stroke-width:1.4;stroke-dasharray:3 3}
+  .foot{margin:6px 0 0;font-size:12px;color:var(--muted);min-height:1.6em}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+</style>
+<div class="wrap">
+  <div class="ctrl">
+    <button id="toggle" type="button">暂停</button>
+    <button id="replay" type="button">重播</button>
+    <span class="step" id="stage" aria-live="polite">阶段 1/4 · 首次发送 A</span>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h4><span>当前实现：换编号 B 重试</span><span class="pill bad" id="res-bad">进行中</span></h4>
+      <svg viewBox="0 0 280 148" aria-label="当前实现重试过程">
+        <rect class="box" x="10" y="8" width="76" height="28" rx="6"/><text class="lbl" x="48" y="26">客户端</text>
+        <rect class="box" x="194" y="8" width="76" height="28" rx="6"/><text class="lbl" x="232" y="26">服务端</text>
+        <line class="line" x1="48" y1="36" x2="48" y2="140"/><line class="line" x1="232" y1="36" x2="232" y2="140"/>
+        <g id="b1" opacity="0.2"><line x1="54" y1="54" x2="222" y2="54" stroke="var(--accent)" stroke-width="2"/><polygon points="222,50 230,54 222,58" fill="var(--accent)"/><text class="msg" x="140" y="49" fill="var(--accent)">1. 发送 id=A（已落库）</text></g>
+        <g id="b2" opacity="0.2"><line x1="226" y1="78" x2="128" y2="78" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/><text class="msg" x="140" y="73" fill="var(--bad)">2. 回执丢失 ✕（客户端超时）</text></g>
+        <g id="b3" opacity="0.2"><line x1="54" y1="104" x2="222" y2="104" stroke="var(--bad)" stroke-width="2"/><polygon points="222,100 230,104 222,108" fill="var(--bad)"/><text class="msg" x="140" y="99" fill="var(--bad)">3. 重试分配新编号 id=B</text></g>
+        <g id="b4" opacity="0.2"><rect x="174" y="116" width="98" height="24" rx="5" fill="var(--bg)" stroke="var(--bad)" stroke-width="1.5"/><text class="msg" x="223" y="132" fill="var(--bad)">落库 [A, B] · 2 条</text></g>
+      </svg>
+      <p class="foot" id="foot-bad">客户端发送消息 A，服务端保存成功。</p>
+    </div>
+    <div class="card">
+      <h4><span>建议修复：沿用原编号 A</span><span class="pill ok" id="res-ok">进行中</span></h4>
+      <svg viewBox="0 0 280 148" aria-label="建议修复重试过程">
+        <rect class="box" x="10" y="8" width="76" height="28" rx="6"/><text class="lbl" x="48" y="26">客户端</text>
+        <rect class="box" x="194" y="8" width="76" height="28" rx="6"/><text class="lbl" x="232" y="26">服务端</text>
+        <line class="line" x1="48" y1="36" x2="48" y2="140"/><line class="line" x1="232" y1="36" x2="232" y2="140"/>
+        <g id="g1" opacity="0.2"><line x1="54" y1="54" x2="222" y2="54" stroke="var(--accent)" stroke-width="2"/><polygon points="222,50 230,54 222,58" fill="var(--accent)"/><text class="msg" x="140" y="49" fill="var(--accent)">1. 发送 id=A（已落库）</text></g>
+        <g id="g2" opacity="0.2"><line x1="226" y1="78" x2="128" y2="78" stroke="var(--warn)" stroke-width="2" stroke-dasharray="4 3"/><text class="msg" x="140" y="73" fill="var(--warn)">2. 回执丢失 ✕（客户端超时）</text></g>
+        <g id="g3" opacity="0.2"><line x1="54" y1="104" x2="222" y2="104" stroke="var(--ok)" stroke-width="2"/><polygon points="222,100 230,104 222,108" fill="var(--ok)"/><text class="msg" x="140" y="99" fill="var(--ok)">3. 重试沿用原编号 id=A</text></g>
+        <g id="g4" opacity="0.2"><rect x="174" y="116" width="98" height="24" rx="5" fill="var(--bg)" stroke="var(--ok)" stroke-width="1.5"/><text class="msg" x="223" y="132" fill="var(--ok)">幂等去重 [A] · 1 条</text></g>
+      </svg>
+      <p class="foot" id="foot-ok">客户端发送消息 A，服务端保存成功。</p>
+    </div>
+  </div>
+</div>
+<script>
+  const stages = [
+    {label:'阶段 1/4 · 首次发送 A', bad:'客户端发送消息 A，服务端已落库。', ok:'客户端发送消息 A，服务端已落库。', rb:'进行中', ro:'进行中'},
+    {label:'阶段 2/4 · 回执丢失触发超时', bad:'回执未达客户端，界面显示发送失败。', ok:'回执未达客户端，界面显示发送失败。', rb:'超时', ro:'超时'},
+    {label:'阶段 3/4 · 用户点击手动重试', bad:'重试重新生成新编号 B 并发送。', ok:'重试从本地队列复用原编号 A。', rb:'换新编号 B', ro:'沿用编号 A'},
+    {label:'阶段 4/4 · 服务端去重结果对比', bad:'B 未命中去重，收件人收到两条重复消息。', ok:'A 命中幂等去重，收件人仅收到一条消息。', rb:'重复 · 2 条', ro:'去重 · 1 条'}
+  ];
+  let step = 0, playing = true, timer = null;
+  const $ = id => document.getElementById(id);
+  function render() {
+    for (let i = 1; i <= 4; i++) {
+      const op = i <= step + 1 ? '1' : '0.18';
+      $('b' + i).setAttribute('opacity', op);
+      $('g' + i).setAttribute('opacity', op);
+    }
+    const s = stages[step];
+    $('stage').textContent = s.label;
+    $('foot-bad').textContent = s.bad;
+    $('foot-ok').textContent = s.ok;
+    $('res-bad').textContent = s.rb;
+    $('res-ok').textContent = s.ro;
   }
-}
+  function tick() {
+    step = (step + 1) % stages.length;
+    render();
+    schedule();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (playing) timer = setTimeout(tick, step === 3 ? 2200 : 1300);
+  }
+  $('toggle').onclick = () => {
+    playing = !playing;
+    $('toggle').textContent = playing ? '暂停' : '继续';
+    if (playing) schedule(); else clearTimeout(timer);
+  };
+  $('replay').onclick = () => {
+    step = 0; playing = true; $('toggle').textContent = '暂停'; render(); schedule();
+  };
+  render();
+  schedule();
+</script>
 ```
 
 ### F-002　读屏用户无法获知发送状态

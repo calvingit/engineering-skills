@@ -1,4 +1,4 @@
-import json, os, pathlib, subprocess, tempfile
+import os, pathlib, subprocess, tempfile
 from playwright.sync_api import sync_playwright
 
 root = pathlib.Path(__file__).resolve().parents[3]
@@ -6,7 +6,7 @@ esk = ['node', str(root/'packages/cli/bin/esk.mjs'), 'spec']
 assets = root/'skills/to-spec/assets'
 with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright:
     folder = pathlib.Path(directory)
-    browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
+    browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'))
     page = browser.new_page(viewport={'width':375,'height':812})
     page.set_default_timeout(4500)
     errors,requests = [],[]
@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
             let demo = false;
             for (const node of document.querySelectorAll('header > *, main > *')) {
                 if (node.matches('h2')) demo = node.id === 'prototype';
-                if (demo || node.matches('nav,.esk-theme,.esk-visuals')) continue;
+                if (demo || node.matches('nav,.esk-theme,[data-esk-demo]')) continue;
                 for (const part of node.matches('ol,ul') ? node.children : [node]) {
                     parts.push([part.matches('h2') ? '' : part.id,
                                 part.innerText.trim().replace(/\\s+/g,' '),
@@ -89,16 +89,28 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     rendered=folder/'declarative.html'
     demo=(assets/'simulation.md').read_text()
     template=reference.read_text().replace('## 目标与范围',demo+'\n## 目标与范围').replace('## 验收标准','## 验收标准 {#acceptance}')
-    second=template.split('```esk-visual')[1].split('```')[0].replace('save-order','second')
-    markdown.write_text(template+'\n```esk-visual'+second+'```\n')
+    second=template.split('```esk-demo')[1].split('```')[0].replace('id=save-order','id=second')
+    markdown.write_text(template+'\n```esk-demo'+second+'```\n')
     subprocess.run([*esk,'render',markdown,rendered],check=True)
     check_document(rendered)
-    first=page.locator('[data-esk-visual="save-order"]')
-    assert first.locator('svg').count()==1 and page.locator('.esk-visuals svg').count()==2
-    first.get_by_role('button',name='将未读置顶',exact=True).click()
-    first.get_by_role('button',name='明确拒绝',exact=True).click()
-    assert '已恢复' in first.locator('[aria-current=true]').inner_text()
-    assert page.locator('[data-esk-visual="second"] [aria-current=true]').inner_text()=='全部 → 待回复 → 未读'
+    first_slot=page.locator('[data-esk-demo="save-order"]')
+    second_slot=page.locator('[data-esk-demo="second"]')
+    assert first_slot.locator('iframe.esk-demo-frame').get_attribute('sandbox')=='allow-scripts'
+    assert page.locator('.esk-demo iframe').count()==2
+    first_frame=first_slot.frame_locator('iframe.esk-demo-frame')
+    second_frame=second_slot.frame_locator('iframe.esk-demo-frame')
+    first_tabs=first_frame.locator('#preview button')
+    assert first_tabs.all_text_contents()==['全部','待回复','未读']
+    first_tabs.last.click()
+    assert first_tabs.all_text_contents()==['未读','全部','待回复']
+    first_frame.get_by_role('button',name='明确拒绝',exact=True).click()
+    assert first_tabs.all_text_contents()==['全部','待回复','未读']
+    assert '恢复' in first_frame.locator('#status').inner_text()
+    assert second_frame.locator('#preview button').all_text_contents()==['全部','待回复','未读']
+    for expected_theme in ('dark', 'light', 'light'):
+        page.locator('button.esk-theme').click()
+        first_frame.locator(f'html[data-theme="{expected_theme}"]').wait_for()
+        second_frame.locator(f'html[data-theme="{expected_theme}"]').wait_for()
     assert page.evaluate('Object.keys(localStorage).every(key=>key==="engineering-skills.spec.theme")')
 
     revised=folder/'revised.html'
@@ -109,31 +121,15 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     assert '请重新保存' in page.inner_text('#AC4') and '保存失败' not in page.inner_text('#AC4')
     assert page.locator('#AC4 a').get_attribute('href')=='#R2'
     assert page.locator('#Q1').is_visible()
-    assert page.locator('[data-esk-visual="save-order"]').count()==1
+    assert page.locator('[data-esk-demo="save-order"]').count()==1
 
-    # Existing HTML specs can declare diagrams with top-level fields.
-    node={'id':'a','title':'Send','detail':'Send a message','layer':0}
-    second={'id':'b','title':'Receive','detail':'Receive a message','layer':1}
-    visuals={
-        'flow':{'nodes':[node,second],'edges':[{'from':'a','to':'b','label':'deliver'}]},
-        'architecture':{'nodes':[node,second],'edges':[{'from':'a','to':'b','label':'call','change':'added'}]},
-        'sequence':{'participants':['Client','Server'],'messages':[{'from':'Client','to':'Server','label':'Send','detail':'Send a message'}]},
-        'simulation':{'initial':'a','states':[{'id':'a','label':'Ready'},{'id':'b','label':'Done'}],'transitions':[{'from':'a','to':'b','event':'Send','explanation':'The message is sent'}]},
-    }
-    extra='<script type="application/json" data-esk-visuals>'+json.dumps(visuals)+'</script>'
-    source=folder/'handwritten.html'
-    source.write_text((folder/'reference.html').read_text().replace('</main>',extra+'</main>').replace('lang="zh-CN"','lang="en"'))
-    subprocess.run([*esk,'enhance',source,'--in-place'],check=True)
-    page.goto(source.as_uri())
-    assert page.locator('.esk-visuals svg').count()==4
-    assert 'Follow system' in page.locator('.esk-theme').get_attribute('aria-label')
     simple=folder/'copy.md'
     simple.write_text('# 修改按钮文字\n\n修订 1\n\n## 概览\n\n调整提示。\n\n## 需求\n### R1 更新文案\n\n## 验收标准\n- AC1 [R1](#R1) 显示新文案。')
     subprocess.run([*esk,'render',simple,folder/'copy.html','--locale','en'],check=True)
     page.goto((folder/'copy.html').as_uri())
     assert 'Follow system' in page.locator('.esk-theme').get_attribute('aria-label')
     assert page.locator('nav a').all_text_contents()==['概览','需求','验收标准']
-    assert page.locator('figure,.esk-visuals').count()==0
+    assert page.locator('figure,.esk-demo,iframe').count()==0
     assert not errors and not requests,(errors,requests)
     browser.close()
-    print('PASS: offline spec demos, order preview, save/revert/reset, themes, mobile, local diagrams, no feedback forms')
+    print('PASS: offline spec demos, sandboxed preview, save/revert/reset, theme sync, mobile, no feedback forms')

@@ -15,7 +15,7 @@
 
 在目标项目中使用 `$create-verify-skill` 创建或更新验证指引，例如「为这个项目建立登录态迁移的验证流程」。默认生成 `.agents/skills/verify/SKILL.md`。随后可直接用 `$verify` 验证指定场景，或由 `implement-spec` 复用项目已有的验证方法。
 
-默认规格路径为 `docs/tasks/<日期>-<主题>/spec.md`。直接渲染[规格模板](skills/to-spec/assets/spec-template.md)即可得到离线 HTML。需要比较不同条件下的结果时，可在正文中加入[状态模拟片段](skills/to-spec/assets/simulation.md)。自定义操作原型单独提供，不重复维护需求和验收项。收到反馈后先修订 Markdown，再重新生成页面。批注意见不自动定稿或授权实施。
+默认规格路径为 `docs/tasks/<日期>-<主题>/spec.md`。直接渲染[规格模板](skills/to-spec/assets/spec-template.md)即可得到离线 HTML。需要演示流程动画或微交互时，可在正文中加入 `esk-demo` 块（示例见[内嵌交互示例](skills/to-spec/assets/simulation.md)）。需要整页原型时单独提供，不重复维护需求和验收项。收到反馈后先修订 Markdown，再重新生成页面。批注意见不自动定稿或授权实施。
 
 共享 CLI 需要 Node.js 22+。临时使用可运行 `npx engineering-skills@1.0.0 doctor`。常用时可全局安装，命令名为 `esk`。
 
@@ -47,7 +47,7 @@ HTML 规格供阅读与演示。直接用 Codex 批注或对话说明要改的�
 
 ## 本地开发
 
-Node.js 22+ 环境在仓库根目录运行以下命令。工作区通过 npm 锁定 Markdown 解析器 marked 和图表库 Pele，只有使用图表的离线文档才会内嵌其脚本和许可证。
+Node.js 22+ 环境在仓库根目录运行以下命令。工作区仅通过 npm 锁定 Markdown 解析器 `marked`，`esk-demo` 演示以离线 `<iframe sandbox="allow-scripts" srcdoc>` 承载，不再打包客户端图表运行时。
 
 ```sh
 npm ci

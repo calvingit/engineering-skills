@@ -1,5 +1,5 @@
 import {Marked} from 'marked';
-import {validateComponents} from '../shared/validate.mjs';
+import {loadDemoContent,parseDemoHeader,validateDemos} from '../shared/demo.mjs';
 
 const escapeHtml = value => value.replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -7,7 +7,7 @@ const escapeHtml = value => value.replace(/[&<>"']/g, char => ({
 
 const md = new Marked({renderer: {
   html() { throw Error('Raw HTML is not allowed in review prose'); },
-  image() { throw Error('Use an esk-visual comparison for images'); },
+  image() { throw Error('Use an esk-demo block for embedded visuals or images'); },
   link(token) {
     if (!/^(?:#[A-Za-z][\w-]*$|https?:\/\/|mailto:)/i.test(token.href)) throw Error('Unsafe link in review');
     return `<a href="${escapeHtml(token.href)}">${this.parser.parseInline(token.tokens)}</a>`;
@@ -27,7 +27,7 @@ const sectionAliases = {
   limitations: ['限制', 'limitations'],
   tour: ['代码导读', 'code tour'],
   rechecks: ['复审', 'recheck', 'rechecks'],
-  visuals: ['交互式演示', 'interactive demos', 'demos'],
+  demos: ['交互式演示', 'interactive demos', 'demos'],
   history: ['审查历史', 'review history'],
 };
 const sectionKeys = new Map(Object.entries(sectionAliases).flatMap(([key, names]) => names.map(name => [normalizeLabel(name), key])));
@@ -181,33 +181,45 @@ function splitEntries(lines, where) {
   return entries;
 }
 
-function takeVisuals(lines, relatedFinding) {
+function takeDemos(lines, relatedFinding, baseDir) {
   const rest = [];
-  const visuals = [];
+  const demos = [];
   for (let index = 0; index < lines.length; index++) {
-    if (!/^```esk-visual\s*$/.test(lines[index].trim())) {
+    const open = /^ {0,3}(`{3,}|~{3,})\s*(.*)$/.exec(lines[index]);
+    if (!open) {
       rest.push(lines[index]);
+      continue;
+    }
+    const fenceChar = open[1][0], fenceLen = open[1].length, info = open[2].trim();
+    if (!/^esk-demo(?:\s|$)/.test(info)) {
+      rest.push(lines[index]);
+      while (++index < lines.length) {
+        rest.push(lines[index]);
+        const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(lines[index]);
+        if (close && close[1][0] === fenceChar && close[1].length >= fenceLen) break;
+      }
       continue;
     }
     const content = [];
     let closed = false;
     while (++index < lines.length) {
-      if (/^```\s*$/.test(lines[index].trim())) { closed = true; break; }
+      const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(lines[index]);
+      if (close && close[1][0] === fenceChar && close[1].length >= fenceLen) { closed = true; break; }
       content.push(lines[index]);
     }
-    if (!closed) throw Error('Unclosed esk-visual block');
-    let visual;
-    try { visual = JSON.parse(content.join('\n')); } catch { throw Error('Invalid JSON in esk-visual block'); }
-    if (!visual || Array.isArray(visual) || typeof visual !== 'object') throw Error('esk-visual must be a JSON object');
-    if (Object.keys(visual).some(key => !['id', 'type', 'data', 'relatedFinding'].includes(key))) throw Error('Unknown field in esk-visual block');
-    if (relatedFinding && visual.relatedFinding && visual.relatedFinding !== relatedFinding) throw Error('Conflicting relatedFinding in esk-visual block');
-    const normalized = {id: visual.id, type: visual.type, data: visual.data};
-    const relation = relatedFinding ?? visual.relatedFinding;
-    if (relation) normalized.relatedFinding = relation;
-    visuals.push(normalized);
+    if (!closed) throw Error('Unclosed esk-demo block');
+    const attrs = parseDemoHeader(info, {allowFinding: true});
+    if (relatedFinding && attrs.finding && attrs.finding !== relatedFinding) throw Error('Conflicting finding in esk-demo block');
+    const html = loadDemoContent(attrs, content.join('\n'), baseDir);
+    const demo = {id: attrs.id, html};
+    if (attrs.title) demo.title = attrs.title;
+    if (attrs.height) demo.height = attrs.height;
+    const relation = relatedFinding ?? attrs.finding;
+    if (relation) demo.relatedFinding = relation;
+    demos.push(demo);
     rest.push('');
   }
-  return {lines: rest, visuals};
+  return {lines: rest, demos};
 }
 
 function parsePreamble(lines, meta) {
@@ -230,7 +242,7 @@ function parsePreamble(lines, meta) {
   return {title: titleLines[0], summary: fields.reason, scope: fields.scope, verdict: fields.verdict};
 }
 
-export function parseReview(raw) {
+export function parseReview(raw, baseDir) {
   const {meta, lines} = parseFrontmatter(raw);
   for (const key of Object.keys(meta)) {
     if (!['schemaVersion', 'locale', 'repository', 'baseSha', 'headSha', 'verdict', 'demo'].includes(key)) throw Error('Unknown front matter field: ' + key);
@@ -247,7 +259,7 @@ export function parseReview(raw) {
   const {preamble, sections} = splitSections(lines);
   const base = parsePreamble(preamble, meta);
   const parsed = new Map();
-  const visuals = [];
+  const demos = [];
   for (const section of sections) {
     const key = sectionKeys.get(normalizeLabel(section.title));
     if (!key) throw Error('Unknown review section: ' + section.title);
@@ -261,8 +273,8 @@ export function parseReview(raw) {
       const match = /^([A-Za-z][A-Za-z0-9_-]*)(?:\s*[·：:—–-]\s*|\s+)(.+)$/.exec(entry.title);
       if (!match) throw Error('Finding heading must start with a stable ID: ' + entry.title);
       const id = match[1], title = match[2].trim();
-      const extracted = takeVisuals(entry.lines, id);
-      visuals.push(...extracted.visuals);
+      const extracted = takeDemos(entry.lines, id, baseDir);
+      demos.push(...extracted.demos);
       const fields = fieldLines(extracted.lines, findingFields, id);
       requireFields(fields, ['severity', 'blocking', 'location', 'trigger', 'impact', 'evidence', 'counterevidence'], id);
       const severityAliases = { '严重': 'critical', '高': 'high', '中': 'medium', '低': 'low' };
@@ -284,8 +296,8 @@ export function parseReview(raw) {
 
   const changes = [];
   if (parsed.has('changes')) {
-    const extracted = takeVisuals(parsed.get('changes'));
-    visuals.push(...extracted.visuals);
+    const extracted = takeDemos(parsed.get('changes'), undefined, baseDir);
+    demos.push(...extracted.demos);
     for (const entry of splitEntries(extracted.lines, '行为变化')) {
       const fields = fieldLines(entry.lines, changeFields, entry.title);
       requireFields(fields, ['before', 'after'], entry.title);
@@ -295,8 +307,8 @@ export function parseReview(raw) {
 
   const evidence = [];
   if (parsed.has('evidence')) {
-    const extracted = takeVisuals(parsed.get('evidence'));
-    visuals.push(...extracted.visuals);
+    const extracted = takeDemos(parsed.get('evidence'), undefined, baseDir);
+    demos.push(...extracted.demos);
     for (const entry of splitEntries(extracted.lines, '验证结果')) {
       const fields = fieldLines(entry.lines, evidenceFields, entry.title);
       requireFields(fields, ['status', 'type', 'required', 'details'], entry.title);
@@ -308,8 +320,8 @@ export function parseReview(raw) {
 
   const tour = [];
   if (parsed.has('tour')) {
-    const extracted = takeVisuals(parsed.get('tour'));
-    visuals.push(...extracted.visuals);
+    const extracted = takeDemos(parsed.get('tour'), undefined, baseDir);
+    demos.push(...extracted.demos);
     for (const entry of splitEntries(extracted.lines, '代码导读')) {
       const fields = fieldLines(entry.lines, tourFields, entry.title);
       requireFields(fields, ['location', 'explanation'], entry.title);
@@ -319,8 +331,8 @@ export function parseReview(raw) {
 
   const rechecks = [];
   if (parsed.has('rechecks')) {
-    const extracted = takeVisuals(parsed.get('rechecks'));
-    visuals.push(...extracted.visuals);
+    const extracted = takeDemos(parsed.get('rechecks'), undefined, baseDir);
+    demos.push(...extracted.demos);
     for (const entry of splitEntries(extracted.lines, '复审')) {
       const findingId = entry.title.trim();
       const fields = fieldLines(entry.lines, recheckFields, findingId);
@@ -333,18 +345,18 @@ export function parseReview(raw) {
   const textSections = {};
   for (const key of ['unknowns', 'limitations']) {
     if (!parsed.has(key)) continue;
-    const extracted = takeVisuals(parsed.get(key));
-    visuals.push(...extracted.visuals);
+    const extracted = takeDemos(parsed.get(key), undefined, baseDir);
+    demos.push(...extracted.demos);
     const text = extracted.lines.join('\n').trim();
     if (!text) throw Error('Empty section: ' + key);
     textSections[key] = text;
     textSections[key + 'Html'] = blockHtml(text);
   }
 
-  if (parsed.has('visuals')) {
-    const extracted = takeVisuals(parsed.get('visuals'));
-    if (extracted.lines.some(line => line.trim())) throw Error('交互式演示 section may contain only esk-visual blocks');
-    visuals.push(...extracted.visuals);
+  if (parsed.has('demos')) {
+    const extracted = takeDemos(parsed.get('demos'), undefined, baseDir);
+    if (extracted.lines.some(line => line.trim())) throw Error('交互式演示 section may contain only esk-demo blocks');
+    demos.push(...extracted.demos);
   }
   if (parsed.has('history') && !history) throw Error('Review history must be generated by esk review compare');
 
@@ -362,9 +374,9 @@ export function parseReview(raw) {
     changes, findings, evidence, tour, rechecks,
     ...(textSections.unknowns ? {unknowns: textSections.unknowns, unknownsHtml: textSections.unknownsHtml} : {}),
     ...(textSections.limitations ? {limitations: textSections.limitations, limitationsHtml: textSections.limitationsHtml} : {}),
-    ...(visuals.length ? {visuals} : {}),
+    ...(demos.length ? {demos} : {}),
     ...(history ? {history} : {}),
   };
-  if (visuals.length) validateComponents({visuals, findings});
+  if (demos.length) validateDemos(demos, findings);
   return review;
 }

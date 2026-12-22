@@ -10,7 +10,6 @@ const help = `esk ${pkg.version} · Node.js 22+
   esk spec extract FILE [--section ID] [--json]
   esk spec validate FILE
   esk spec render FILE.md (--output HTML | HTML) [--locale zh-CN|en]
-  esk spec enhance FILE.html (--in-place | --output HTML)
   esk review validate REVIEW.md
   esk review render REVIEW.md (--output HTML | HTML)
   esk review compare PREVIOUS.md CURRENT.md HISTORY.md [--output HISTORY.md]
@@ -28,9 +27,9 @@ async function run() {
   if (!domain || ['--help','-h'].includes(domain) || args.includes('--help') || command==='--help') return console.log(help);
   if (['--version','-v'].includes(domain)) return console.log(pkg.name,pkg.version);
   if (domain==='doctor') {
-    const pele=JSON.parse(readFileSync(new URL(import.meta.resolve('pele/package.json'))));
-    if (pele.version!==pkg.dependencies.pele) throw Error('Unexpected Pele version');
-    const info={name:pkg.name,version:pkg.version,node:process.version,pele:pele.version};
+    const marked=JSON.parse(readFileSync(new URL(import.meta.resolve('marked/package.json'))));
+    if (marked.version!==pkg.dependencies.marked) throw Error('Unexpected marked version');
+    const info={name:pkg.name,version:pkg.version,node:process.version,marked:marked.version};
     return console.log(command==='--json'?JSON.stringify(info):info);
   }
   if (domain==='review' && ['compare','publish'].includes(command)) {
@@ -47,14 +46,8 @@ async function run() {
     if (command==='render') {
       const {input,second,output,locale}=options(['output','locale'],[],2);
       if (!/\.md$/i.test(input) || !!second===!!output) throw Error(help);
-      const {enhance}=await import('../src/spec/render.mjs');
-      return enhance({input,output:output??second,locale});
-    }
-    if (command==='enhance') {
-      const {enhance}=await import('../src/spec/render.mjs');
-      const params=options(['output'],['in-place']);
-      if (/\.md$/i.test(params.input)) throw Error('Use spec render for Markdown. spec enhance requires an HTML spec.');
-      return enhance(params);
+      const {renderSpec}=await import('../src/spec/render.mjs');
+      return renderSpec({input,output:output??second,locale});
     }
     if (command==='validate') {
       const {prepareSpec}=await import('../src/spec/render.mjs');

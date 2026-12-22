@@ -1,4 +1,4 @@
-"""Markdown-driven interactive review tests, including offline browser and mocked publication."""
+"""Markdown-driven interactive review tests, including offline browser, sandboxed demos, and mocked publication."""
 import json
 import os
 import pathlib
@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     def review_content():
         return page.evaluate('''() => {
             const doc = document.querySelector('main').cloneNode(true);
-            doc.querySelectorAll('[id^="esk-visual-"]').forEach(node => node.remove());
+            doc.querySelectorAll('.esk-demo').forEach(node => node.remove());
             return [...doc.querySelectorAll('section,article')].map(node => [node.id,node.textContent.trim()]);
         }''')
 
@@ -89,30 +89,34 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     run('render', example_path.with_name('review-template.md'), plain)
     page.goto(plain.as_uri())
     assert review_content() == expected
-    assert not page.locator('[id^="esk-visual-"]').count()
+    assert page.locator('.esk-demo').count() == 0
     page.goto(rendered.as_uri())
-    sim = page.locator('#finding-F-001 #esk-visual-retry')
-    assert sim.locator('svg').count() == 1
-    assert page.locator('main > #esk-visual-retry').count() == 0
-    assert sim.locator('[aria-current=true]').inner_text() == '等待发送'
-    for event in ['发送 A', '回执丢失', '换编号 B 重试']:
-        sim.get_by_role('button', name=event, exact=True).click()
-    assert sim.locator('[aria-current=true]').inner_text() == '两条消息'
-    sim.get_by_role('button', name='重置', exact=True).click()
-    for event in ['发送 A', '回执丢失', '沿用 A 重试']:
-        sim.get_by_role('button', name=event, exact=True).click()
-    assert sim.locator('[aria-current=true]').inner_text() == '一条消息'
-    assert sim.locator('ol li').count() == 3
+
+    # Sandboxed demo renders inside finding F-001 with auto-playing animation, controls, auto-height, and theme sync.
+    demo_card = page.locator('#finding-F-001 #esk-demo-retry')
+    iframe = demo_card.locator('iframe.esk-demo-frame')
+    assert iframe.get_attribute('sandbox') == 'allow-scripts'
+    assert page.locator('main > #demos').count() == 0
+    frame = demo_card.frame_locator('iframe.esk-demo-frame')
+    assert frame.locator('svg').count() == 2
+    assert '当前实现' in frame.locator('body').inner_text()
+    assert '建议修复' in frame.locator('body').inner_text()
+    frame.get_by_role('button', name='暂停', exact=True).click()
+    assert frame.get_by_role('button', name='继续', exact=True).is_visible()
+    frame.get_by_role('button', name='重播', exact=True).click()
+    assert '阶段 1/4' in frame.locator('#stage').inner_text()
+    assert iframe.bounding_box()['height'] >= 180
 
     nav.get_by_text('审查发现', exact=True).click()
     assert abs(nav.bounding_box()['y']) < 1
     assert page.locator('#findings').bounding_box()['y'] >= nav.bounding_box()['height']
     toggle = page.locator('button.esk-theme')
     assert toggle.locator('svg').count() == 1 and page.get_by_role('radio').count() == 0
-    for expected, label in [('dark', '深色'), ('light', '浅色'), ('light', '跟随系统')]:
+    for expected_theme, label in [('dark', '深色'), ('light', '浅色'), ('light', '跟随系统')]:
         toggle.click()
         assert toggle.get_attribute('aria-label').startswith('主题 · ' + label)
-        assert page.locator('html').get_attribute('data-theme') == expected
+        assert page.locator('html').get_attribute('data-theme') == expected_theme
+        frame.locator(f'html[data-theme="{expected_theme}"]').wait_for()
     for width in (1280, 390):
         page.set_viewport_size({'width': width, 'height': 844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -129,7 +133,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
         example.replace('### F-002', '### F-001'),
         example.replace('## 限制', '## 限制\n\n<script>alert(1)</script>\n'),
         example.replace('- **阻塞理由：** 重试是正常的失败恢复操作，却会造成用户可见的重复消息，属于本次改动引入的数据完整性问题。\n', ''),
-        example + '\n## 交互式演示\n\n```esk-visual\n{"id":"bad","type":"simulation","data":{},"relatedFinding":"F-999"}\n```\n',
+        example + '\n## 交互式演示\n\n```esk-demo id=bad finding=F-999\n<p>x</p>\n```\n',
         example.replace('## 限制', '## 复审\n\n### F-001\n\n- **状态：** risk_confirmed\n- **证据：** 接受风险。\n\n## 限制'),
     ]
     for index, content in enumerate(invalid_cases):
@@ -185,7 +189,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     assert run('compare', previous, current, tmp / 'bad-history.json', ok=False).strip()
     assert run('compare', previous, current, tmp / 'removed-option.md', '--checks', tmp / 'checks.json', ok=False).strip()
 
-    # Hostile plain text stays text; rendered Markdown fields are sanitized before embedding.
+    # Hostile plain text stays text; sandboxed demo cannot access parent DOM or make network requests.
     hostile_title = example.replace('# 消息发送与超时重试', '# Literal "&quot; </script><script>window.injected=1</script>')
     hostile_path = save(tmp / 'hostile-title.md', hostile_title)
     hostile_html = tmp / 'hostile-title.html'
@@ -193,11 +197,16 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
     page.goto(hostile_html.as_uri())
     assert page.locator('h1').inner_text() == 'Literal "&quot; </script><script>window.injected=1</script>'
     assert not page.evaluate('Boolean(window.injected)')
-    hostile_label = example.replace('"label": "客户端超时"', '"label": "初始 <img src=x onerror=window.injected=1>"')
-    run('render', save(tmp / 'hostile-label.md', hostile_label), tmp / 'hostile-label.html')
-    page.goto((tmp / 'hostile-label.html').as_uri())
+
+    hostile_demo = example + '\n## 交互式演示\n\n```esk-demo id=probe title="安全探测"\n<img src="https://example.invalid/pixel.png"><script>try{parent.injected=1;parent.document.title="pwned"}catch(e){document.body.dataset.blocked="1"}</script>\n```\n'
+    run('render', save(tmp / 'hostile-demo.md', hostile_demo), tmp / 'hostile-demo.html')
+    page.goto((tmp / 'hostile-demo.html').as_uri())
+    page.locator('#esk-demo-probe iframe').wait_for()
+    probe_frame = page.locator('#esk-demo-probe').frame_locator('iframe')
+    probe_frame.locator('body[data-blocked="1"]').wait_for()
     assert not page.evaluate('Boolean(window.injected)')
-    assert '初始 <img src=x onerror=window.injected=1>' in page.locator('#finding-F-001').text_content()
+    assert not network, network
+
     hostile_inline = example.replace('服务端已经保存消息 A，但回执', '<img src=x onerror=window.injected=1> 服务端已经保存消息 A，但回执')
     run('render', save(tmp / 'hostile-inline.md', hostile_inline), tmp / 'hostile-inline.html')
     page.goto((tmp / 'hostile-inline.html').as_uri())
@@ -226,4 +235,4 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright
 
     assert not errors, errors
     browser.close()
-    print('PASS: Markdown review, aligned findings, interactive simulation, themes, navigation, responses, rechecks, history, validation and mocked publication')
+    print('PASS: Markdown review, aligned findings, sandboxed demos, themes, navigation, rechecks, history, CSP isolation and mocked publication')

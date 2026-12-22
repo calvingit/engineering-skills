@@ -1,0 +1,6 @@
+.esk-demo{margin:1.1rem 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);max-width:100%}
+.esk-demo-bar{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;padding:.55rem .85rem;border-bottom:1px solid var(--line);background:var(--panel);font-size:.88rem}
+.esk-demo-title{font-weight:600;color:var(--fg)}
+.esk-demo-badge{font-size:.76rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.esk-demo-frame{display:block;width:100%;border:0;background:var(--bg)}
+@media print{.esk-demo{break-inside:avoid}}

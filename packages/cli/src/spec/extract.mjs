@@ -1,7 +1,5 @@
-import {stripGenerated} from './markers.mjs';
-
 export function extractSpec(source, file, sectionId) {
-  const html = stripGenerated(source)
+  const html = source
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
 

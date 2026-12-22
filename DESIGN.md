@@ -109,24 +109,11 @@ npm run cli -- review render skills/code-review/assets/example.md review.html
 
 有阻塞项或必需检查未通过时，校验器拒绝 `APPROVE`。没有阻塞项时，校验器拒绝 `REQUEST CHANGES`。校验只能检查结构和内部一致性，截图、路径及检查结果是否对应所述提交仍需独立核实。合成报告标记 `demo: true` 后会被发布脚本拒绝。
 
-### 可选图表
+### 开放演示沙箱（`esk-demo`）
 
-两类文档共用 `esk-visual` 代码块。规格可直接插入[状态模拟片段](skills/to-spec/assets/simulation.md)。审查中的图表可跟随问题编号，也可放在独立的「交互式演示」章节。图表只解释行为，不能替代执行证据。
+两类文档共用 `esk-demo` 代码块。规格可直接插入[内嵌交互示例](skills/to-spec/assets/simulation.md)；审查中的演示可跟随问题编号，也可放在独立的「交互式演示」章节（可选 `finding=F-001` 关联问题，或用 `src=./demos/xxx.html` 引用同目录 HTML 文件并在渲染时内联）。演示只解释行为，不能替代执行证据。
 
-| 读者关心的问题 | 数据与交互 |
-| --- | --- |
-| 哪些依赖发生变化？ | `architecture.nodes` 每项含 `id`、`title`、`detail`、`layer`（0–3）。Pele 按层排列节点，宽图可横向滚动。用鼠标或键盘选中节点查看详情。`edges` 每项含 `from`、`to`、`label`、`change`（`added`、`removed`、`unchanged`）。连线密集时以边列表为准。 |
-| 哪个条件触发重试？ | `flow.nodes` 沿用架构图节点格式。`edges` 用 `from`、`to` 指定方向，`label` 写分支条件，省略 `change`。 |
-| 回执和重试谁先发生？ | `sequence.participants` 按显示顺序列出 2–8 个不重名的参与者。`messages` 按时间顺序列出 1–40 条消息，每条含不同的参与者名称 `from` 和 `to`、`label` 及可展开的 `detail`。自调用用文字说明。 |
-| 当前状态允许哪些操作？ | `simulation.initial` 指定初始状态 ID，`states` 含 `id` 和 `label`，`transitions` 含 `from`、`event`、`to`、`explanation`。同一状态下每个事件只能对应一条转换。控件显示当前状态、可用事件和有限步数的轨迹，操作仅驱动模型。 |
-
-架构图和流程图各支持 1–12 个节点和最多 24 条连接不同节点的有向边。标题宜短，解释放在 `detail` 中。长标签可能截断，全文可在节点详情、边列表、消息详情、状态控件或 SVG 标题中查看。
-
-### 界面对比
-
-`comparisons` 数据用 `kind` 区分示意图（`illustration`）和真实截图（`capture`）。真实截图必须记录环境和来源。两图尺寸一致时可拖动滑块对比，否则报告分开展示并提示尺寸差异。图片来源要求见[交互式演示](skills/code-review/references/interactive-report.md#交互式演示)。
-
-渲染器仅接受嵌入在 `esk-visual` 中的 PNG 或 JPEG 数据 URL，拒绝外部图片地址及任意 HTML/SVG 输入。每个对比组件最多 4 组图片，单张最多 280 万字符，总计最多 600 万字符。报告以明文保存内容，禁止嵌入未脱敏的客户数据、凭据或机密截图。
+每个 `esk-demo` 渲染在 `<iframe sandbox="allow-scripts" srcdoc="...">` 中，由严格离线 CSP 阻止一切网络请求与宿主访问，并通过 `postMessage` 自动同步浅/深主题与自适应高度。演示不再受固定图表类型限制，可按问题形态自由使用自动播放动画 SVG、并排对比、微交互 UI 沙箱或脱敏后的内嵌截图对比。单块上限 2 MB，整份文档上限 6 MB。报告以明文保存内容，禁止嵌入未脱敏的客户数据、凭据或机密截图。
 
 ### 复审对比
 
