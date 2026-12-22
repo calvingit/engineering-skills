@@ -17,7 +17,7 @@
 
 默认规格路径为 `docs/tasks/<日期>-<主题>/spec.md`。直接渲染[规格模板](skills/to-spec/assets/spec-template.md)即可得到离线 HTML。需要演示流程动画或微交互时，可在正文中加入 `esk-demo` 块（示例见[内嵌交互示例](skills/to-spec/assets/simulation.md)）。需要整页原型时单独提供，不重复维护需求和验收项。收到反馈后先修订 Markdown，再重新生成页面。批注意见不自动定稿或授权实施。
 
-共享 CLI 需要 Node.js 22+。临时使用可运行 `npx engineering-skills@1.0.0 doctor`。常用时可全局安装，命令名为 `esk`。
+共享 CLI 需要 Node.js 22+。临时使用可运行 `npx engineering-skills@1.0.1 doctor`。常用时可全局安装，命令名为 `esk`。
 
 ```sh
 npm install -g engineering-skills
@@ -40,7 +40,7 @@ gh run watch --exit-status
 
 ```sh
 npm view engineering-skills version dist-tags --json
-npm view engineering-skills@1.0.0 bin dist.tarball --json
+npm view engineering-skills@1.0.1 bin dist.tarball --json
 ```
 
 HTML 规格供阅读与演示。直接用 Codex 批注或对话说明要改的地方，未提出修改的需求和验收项默认同意。未决问题仍需澄清。代码审查的无意见不代表批准、接受风险或授权修复。
@@ -69,8 +69,8 @@ npm run cli -- review render skills/code-review/assets/example.md --output /tmp/
 
 ```sh
 cd "$(mktemp -d)"
-npx --yes --prefer-online engineering-skills@1.0.0 --version
-npx --yes --prefer-online engineering-skills@1.0.0 doctor --json
+npx --yes --prefer-online engineering-skills@1.0.1 --version
+npx --yes --prefer-online engineering-skills@1.0.1 doctor --json
 ```
 - `evals/` 保留代码审查评测，包含刻意构造的缺陷样本。
 
