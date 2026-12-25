@@ -4,14 +4,14 @@
     "name": "calvingit"
   },
   "metadata": {
-    "description": "需求澄清、规格实施与代码审查"
+    "description": "目标规划、代码审查与项目验证"
   },
   "plugins": [
     {
       "name": "engineering-skills",
       "source": "./",
       "version": "1.0.0",
-      "description": "需求澄清、规格实施与代码审查"
+      "description": "目标规划、代码审查与项目验证"
     }
   ]
 }

@@ -1,5 +1,0 @@
-:root{color-scheme:light;--bg:#fff;--panel:#f6f8fa;--fg:#1f2328;--text:var(--fg);--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--bad:#cf222e;--warn:#9a6700;--ok:#1a7f37}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0d1117;--panel:#151b23;--fg:#e6edf3;--muted:#9198a1;--line:#30363d;--accent:#4493f8;--bad:#f85149;--warn:#d29922;--ok:#3fb950}
-.esk-theme{position:fixed;z-index:5;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;padding:0;color:var(--fg);background:var(--bg);box-shadow:0 3px 14px #0002;cursor:pointer}
-.esk-theme svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-.esk-theme:hover,.esk-theme:focus-visible{color:var(--accent);border-color:currentColor}

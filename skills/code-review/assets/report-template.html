@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>代码审查报告 · 消息发送与超时重试（示例）</title>
+  <style>
+    :root {
+      --bg: #ffffff; --panel: #f6f7f9; --fg: #18181b; --muted: #64748b;
+      --line: #e2e8f0; --accent: #2563eb; --ok: #16a34a; --warn: #d97706; --bad: #dc2626;
+      --bad-soft: #fef2f2; --ok-soft: #f0fdf4; --warn-soft: #fffbeb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a; --panel: #1e293b; --fg: #f8fafc; --muted: #94a3b8;
+        --line: #334155; --accent: #60a5fa; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+        --bad-soft: rgba(220, 38, 38, 0.14); --ok-soft: rgba(22, 163, 74, 0.14); --warn-soft: rgba(217, 119, 6, 0.14);
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.6 system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); }
+    main { max-width: 900px; margin: 0 auto; padding: 24px 20px 56px; }
+    header { margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+    header h1 { margin: 8px 0 6px; font-size: 20px; }
+    .meta { margin: 0; color: var(--muted); font-size: 13px; }
+    .verdict { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+    .verdict.request { background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad); }
+    .verdict.inconclusive { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); }
+    .verdict.approve { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); }
+    .summary { margin: 10px 0 6px; font-size: 14px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 20px 0 12px; }
+    .tabs { display: inline-flex; gap: 6px; }
+    button { font: inherit; font-size: 13px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+    button.active, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button:disabled { opacity: .5; cursor: default; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .finding-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .finding-head h2 { margin: 0; font-size: 15px; }
+    .badges { display: inline-flex; gap: 6px; font-size: 12px; }
+    .badge { padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); }
+    .badge.block { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); font-weight: 600; }
+    dl { margin: 0; display: grid; grid-template-columns: 88px 1fr; gap: 6px 12px; font-size: 13px; }
+    dt { color: var(--muted); font-weight: 600; }
+    dd { margin: 0; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+    .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .lane { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .lane h3 { margin: 0 0 8px; font-size: 13px; }
+    .lane p { margin: 4px 0; font-size: 13px; color: var(--muted); }
+    .lane .result { margin-top: 8px; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .result.bad { background: var(--bad-soft); color: var(--bad); }
+    .result.ok { background: var(--ok-soft); color: var(--ok); }
+    .note { margin-top: 20px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+    @media (max-width: 640px) {
+      .demo-grid { grid-template-columns: 1fr; }
+      dl { grid-template-columns: 1fr; gap: 2px 0; }
+      dt { margin-top: 6px; }
+    }
+  </style>
+  <!-- 版本固定并带 SRI 校验，升级时须同步更新 integrity。 -->
+  <script crossorigin="anonymous" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js" integrity="sha384-x/ilTFv/u/eu6YSmkFDZl5V5Mm/pkxxcVv2cVJOrr1J0rvILhMvRBCy6yA75wYBj"></script>
+</head>
+<body>
+  <main id="root"></main>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const REPORT = {
+      title: '消息发送与超时重试（示例）',
+      verdict: 'REQUEST CHANGES',
+      reason: '重试时换了消息编号。如果服务端已保存第一条消息，只是回执丢失，收件人就会看到两条相同的回复。',
+      scope: '会话页的消息预览、超时重试和回执处理（虚构示例，不代表真实执行结果）',
+      findings: [
+        {
+          id: 'F-001',
+          title: '回执丢失后，手动重试会重复投递',
+          severity: 'high',
+          blocking: true,
+          location: 'lib/messages/repository.dart:49–61',
+          detail: '服务端已保存消息 A 但回执丢失，用户点击重试时客户端分配新编号 B，只按编号去重的服务端会再保存一次。',
+          blockingReason: '正常的失败恢复操作会造成用户可见的重复消息。',
+          evidence: '重试入口只接收消息正文，再次调用新消息创建逻辑。',
+          counter: '若服务端另有跨编号去重机制，或调用方始终复用原编号，需重新核对。',
+          fix: '本地队列保留首次编号，手动重试沿用该编号，并补充回执丢失集成测试。',
+        },
+        {
+          id: 'F-002',
+          title: '读屏用户无法获知发送状态',
+          severity: 'low',
+          blocking: false,
+          location: 'lib/messages/tile.dart:18–26',
+          detail: '开启读屏后，状态仅靠图标与颜色区分，读屏只朗读消息正文，用户无法判断是否需要重试。',
+          evidence: '正文有可访问名称，状态图标缺少可朗读文字。',
+          counter: '若父节点已合并状态说明，需在真机核对实际朗读结果。',
+        },
+      ],
+    };
+
+    const STEPS = [
+      '1. 客户端发送消息（编号 A）',
+      '2. 服务端已保存 A，但回执在途中丢失',
+      '3. 客户端超时，用户点击「重试」',
+    ];
+
+    function RetryDemo() {
+      const [step, setStep] = useState(0);
+      const current = step === 2
+        ? { id: 'B', count: 2, text: '写入新编号 B → 收件人收到 2 条重复消息', cls: 'bad' }
+        : step === 1
+          ? { id: 'A', count: 1, text: '服务端已有 A（1 条），客户端显示超时', cls: '' }
+          : { id: 'A', count: 1, text: '发出请求 A，等待回执…', cls: '' };
+      const fixed = step === 2
+        ? { id: 'A', count: 1, text: '复用原编号 A → 去重命中，收件人仅见 1 条', cls: 'ok' }
+        : step === 1
+          ? { id: 'A', count: 1, text: '服务端已有 A（1 条），客户端显示超时', cls: '' }
+          : { id: 'A', count: 1, text: '发出请求 A，等待回执…', cls: '' };
+
+      return (
+        <section className="card">
+          <div className="finding-head">
+            <h2>交互演示：回执丢失后重试（F-001）</h2>
+            <div className="tabs">
+              {STEPS.map((label, i) => (
+                <button key={label} className={step === i ? 'active' : ''} onClick={() => setStep(i)}>
+                  步骤 {i + 1}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="meta">{STEPS[step]}（示意图，不替代真实执行证据）</p>
+          <div className="demo-grid">
+            <div className="lane">
+              <h3>当前实现：分配新编号</h3>
+              <p>请求编号：<code>{current.id}</code> · 服务端记录数：<strong>{current.count}</strong></p>
+              <div className={`result ${current.cls}`}>{current.text}</div>
+            </div>
+            <div className="lane">
+              <h3>修复方案：沿用原编号</h3>
+              <p>请求编号：<code>{fixed.id}</code> · 服务端记录数：<strong>{fixed.count}</strong></p>
+              <div className={`result ${fixed.cls}`}>{fixed.text}</div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function App() {
+      const [onlyBlocking, setOnlyBlocking] = useState(false);
+      const visible = onlyBlocking ? REPORT.findings.filter((f) => f.blocking) : REPORT.findings;
+      const verdictClass = REPORT.verdict === 'APPROVE'
+        ? 'approve'
+        : REPORT.verdict === 'INCONCLUSIVE' ? 'inconclusive' : 'request';
+      const blockingCount = REPORT.findings.filter((f) => f.blocking).length;
+
+      return (
+        <>
+          <header>
+            <p className="meta">来源：report.md · 仅供人类阅读，复审请读 report.md</p>
+            <h1>{REPORT.title}</h1>
+            <span className={`verdict ${verdictClass}`}>{REPORT.verdict}</span>
+            <p className="summary">{REPORT.reason}</p>
+            <p className="meta">审查范围：{REPORT.scope}</p>
+          </header>
+
+          <RetryDemo />
+
+          <div className="toolbar">
+            <div className="tabs">
+              <button className={!onlyBlocking ? 'active' : ''} onClick={() => setOnlyBlocking(false)}>
+                全部问题（{REPORT.findings.length}）
+              </button>
+              <button className={onlyBlocking ? 'active' : ''} onClick={() => setOnlyBlocking(true)}>
+                仅阻塞（{blockingCount}）
+              </button>
+            </div>
+          </div>
+
+          {visible.map((f) => (
+            <article key={f.id} className="card">
+              <div className="finding-head">
+                <h2>{f.id} · {f.title}</h2>
+                <div className="badges">
+                  <span className="badge">{f.severity}</span>
+                  {f.blocking && <span className="badge block">阻塞</span>}
+                </div>
+              </div>
+              <dl>
+                <dt>位置</dt><dd><code>{f.location}</code></dd>
+                <dt>触发与后果</dt><dd>{f.detail}</dd>
+                {f.blockingReason && <><dt>阻塞理由</dt><dd>{f.blockingReason}</dd></>}
+                <dt>证据</dt><dd>{f.evidence}</dd>
+                {f.counter && <><dt>反证与限制</dt><dd>{f.counter}</dd></>}
+                {f.fix && <><dt>建议方向</dt><dd>{f.fix}</dd></>}
+              </dl>
+            </article>
+          ))}
+
+          <p className="note">
+            交互演示仅用于解释缺陷路径，不替代测试或线上证据。报告中的沉默不代表批准、接受风险或授权修复。
+          </p>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

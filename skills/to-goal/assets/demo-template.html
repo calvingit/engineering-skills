@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>交互演示 · 任务名称</title>
+  <style>
+    :root {
+      --bg: #ffffff; --panel: #f6f7f9; --fg: #18181b; --muted: #64748b;
+      --line: #e2e8f0; --accent: #2563eb; --ok: #16a34a; --bad: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a; --panel: #1e293b; --fg: #f8fafc; --muted: #94a3b8;
+        --line: #334155; --accent: #60a5fa; --ok: #4ade80; --bad: #f87171;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.6 system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); }
+    main { max-width: 820px; margin: 0 auto; padding: 24px 20px 48px; }
+    header { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    header h1 { margin: 0 0 4px; font-size: 18px; }
+    header p { margin: 0; color: var(--muted); font-size: 13px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    button { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button:disabled { opacity: .5; cursor: default; }
+    .notice { margin: 12px 0; font-size: 13px; color: var(--muted); }
+    .notice.error { color: var(--bad); }
+  </style>
+  <!-- 版本固定并带 SRI 校验，升级时须同步更新 integrity。 -->
+  <script crossorigin="anonymous" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js" integrity="sha384-x/ilTFv/u/eu6YSmkFDZl5V5Mm/pkxxcVv2cVJOrr1J0rvILhMvRBCy6yA75wYBj"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>交互演示：调整会话筛选项顺序</h1>
+      <p>来源：goal.md · 仅供人类评审与决策，确认后的规则须回写至 goal.md，不作为执行或验收证据。</p>
+    </header>
+    <div id="root"></div>
+  </main>
+
+  <script type="text/babel">
+    const { useState } = React;
+    const INITIAL = ['全部', '待回复', '未读'];
+
+    function App() {
+      const [saved, setSaved] = useState(INITIAL);
+      const [current, setCurrent] = useState(INITIAL);
+      const [notice, setNotice] = useState({ text: '点击非首位的筛选项将其置顶，再测试保存成功或明确拒绝。', error: false });
+
+      const dirty = current.some((item, i) => item !== saved[i]);
+
+      const pin = (name) => {
+        const next = [name, ...current.filter((item) => item !== name)];
+        setCurrent(next);
+        setNotice({ text: `「${name}」已置顶，尚未保存。`, error: false });
+      };
+
+      const save = () => {
+        setSaved(current);
+        setNotice({ text: `已保存。重新进入列表时，「${current[0]}」仍在首位。`, error: false });
+      };
+
+      const reject = () => {
+        setCurrent(saved);
+        setNotice({ text: '保存失败，已恢复上次保存的顺序。', error: true });
+      };
+
+      const reset = () => {
+        setSaved(INITIAL);
+        setCurrent(INITIAL);
+        setNotice({ text: '已重置为初始顺序。', error: false });
+      };
+
+      return (
+        <div className="card">
+          <div className="row" style={{ marginBottom: 12 }}>
+            {current.map((name, index) => (
+              <button key={name} disabled={index === 0} onClick={() => pin(name)}>
+                {index === 0 ? `★ ${name}` : name}
+              </button>
+            ))}
+          </div>
+          <p className={`notice ${notice.error ? 'error' : ''}`} role="status">{notice.text}</p>
+          <div className="row">
+            <button className="primary" disabled={!dirty} onClick={save}>模拟保存成功</button>
+            <button disabled={!dirty} onClick={reject}>模拟明确拒绝</button>
+            <button onClick={reset} style={{ marginLeft: 'auto' }}>重置</button>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

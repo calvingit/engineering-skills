@@ -1,16 +1,16 @@
-# Select only dimensions triggered by the change
+# 仅选用本次改动触发的维度
 
-| Signal | Trace | Counterevidence and stopping point |
+| 信号 | 追踪路径 | 反证与停止点 |
 | --- | --- | --- |
-| Requirement or workflow | Map each affected acceptance criterion to a reachable path, including cancellation, partial failure and recovery | Compare baseline behavior and explicit exclusions. Distinguish missing requirements from missing implementation |
-| UI or interaction | Trace input, loading, empty, success and error states, focus, accessibility and layout across supported contexts | Check actual captures or interactions where available. State what static inspection and tests cannot establish |
-| Architecture or ownership | Trace dependency direction, state writers, duplicated rules and boundary contracts | Check enforced invariants and project rules. Require a specific failure or maintenance cost beyond stylistic preference |
-| API or storage change | Old input, new reader, rollout order and rollback | Check version negotiation and migration guarantees for supported combinations |
-| Async UI | Start, cancellation, disposal, late completion and supersession | Separate lifetime guards from ordering guarantees. Stop after checking all writers |
-| Events and retries | Identity scope, ordering, duplicate delivery and crash between write and acknowledgement | Confirm transaction boundaries and deduplication lifetime |
-| Access or privacy | Entry point, subject, object, check and output including logs | Verify enforcement on reachable paths before reporting missing local validation |
-| Resource or performance | Actual cardinality, allocation lifetime, hot paths | Account for enforced limits and measurements. Do not extrapolate from syntax |
-| Refactor or deletion | Public results, exceptions, side effects and implicit consumers | Compare observable behavior over supported inputs |
-| Tests | Which bad implementation would still pass? | Check actual assertions and mandatory acceptance criteria before escalating |
+| 需求或流程 | 把每条受影响的验收标准对应到可达路径，覆盖取消、部分失败与恢复 | 对比基线行为和明确的非目标，区分缺失需求与缺失实现 |
+| UI 或交互 | 在支持的环境下追踪输入、加载、空态、成功、错误、焦点、无障碍与布局 | 有条件时核对实际截图或交互，说明静态阅读和测试不能证明什么 |
+| 架构或职责归属 | 追踪依赖方向、状态写入方、重复规则与边界契约 | 核查已强制执行的不变量和项目规范，须指出除风格偏好外的具体故障或维护代价 |
+| API 或存储变更 | 旧输入配新读取方、灰度发布顺序与回滚 | 检查受支持组合下的版本协商与迁移保证 |
+| 异步 UI | 启动、取消、销毁、晚到响应与被新请求替代 | 区分存活守卫与顺序保证，检查完所有写入方后停止 |
+| 事件与重试 | 标识作用域、顺序、重复投递，以及写入与回执之间的崩溃 | 确认事务边界与去重生命周期 |
+| 权限或隐私 | 入口、主体、客体、校验位置及输出（含日志） | 报告缺失局部校验前，先在可达路径上核实实际执行情况 |
+| 资源或性能 | 实际基数、对象生命周期与热路径 | 计入已强制生效的上限与实测数据，不凭语法推断性能 |
+| 重构或删除 | 公共返回值、异常、副作用与隐式调用方 | 在受支持输入上对比可观察行为 |
+| 测试 | 哪种错误实现仍能通过现有测试？ | 升级问题前先核对实际断言与强制验收标准 |
 
-For shared failure modes, present one minimal trace and list additional affected paths only if they change impact or remediation.
+遇到共性故障模式时，只给一条最小追踪路径；其余受影响路径仅在会改变影响或修复方式时列出。

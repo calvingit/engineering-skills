@@ -1,7 +1,0 @@
-{
-  "name": "engineering-skills",
-  "version": "1.0.0",
-  "description": "需求澄清、规格实施与代码审查",
-  "skills": "./skills/",
-  "license": "MIT"
-}

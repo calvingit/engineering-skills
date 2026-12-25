@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "engineering-skills",
   "version": "1.0.0",
-  "description": "需求澄清、规格实施与代码审查",
+  "description": "目标规划、代码审查与项目验证",
   "author": {
     "name": "calvingit"
   },
@@ -19,8 +19,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Engineering Skills",
-        "shortDescription": "需求澄清、规格实施与代码审查",
-        "longDescription": "需求澄清、规格实施与代码审查",
+        "shortDescription": "目标规划、代码审查与项目验证",
+        "longDescription": "目标规划、代码审查与项目验证",
         "developerName": "calvingit",
         "category": "Developer Tools",
         "capabilities": [
@@ -29,9 +29,9 @@
         ],
         "websiteURL": "https://github.com/calvingit/engineering-skills",
         "defaultPrompt": [
-          "用 to-spec 澄清当前需求并生成 Markdown 规格",
-          "用 to-spec 澄清需求并按需生成交互式演示",
-          "按已确认规格实施并逐项核对验收结果"
+          "用 to-goal 澄清当前需求并生成 goal.md 与执行提示词",
+          "用 to-goal 规划方案、Vertical Slices 和验证方法，按需附单文件交互演示",
+          "用 code-review 审查当前变更并输出结论与证据"
         ]
       }
     }

@@ -1,7 +1,7 @@
-# Calibration examples
+# 判定校准示例
 
-- Confirmed blocker. A mandatory CSV export must preserve empty cells. The new writer drops falsy values before joining. For ["x", "", "z"] it produces x,z and shifts column three. Cite the filtering line and the export contract.
-- Refuted. A helper indexes the first row. The only caller exits on an empty immutable snapshot before invoking it. Drop the claim unless another reachable caller exists.
-- Uncertain. A new local date conversion depends on the business time zone. Two supported zones yield different invoice dates and no rule chooses one. Ask which zone governs the invoice. Do not assert the conversion is wrong.
-- Non-blocking. A debug label truncates a long name in an optional diagnostic panel. The full value remains accessible and the owner explicitly accepts truncation for this release. Keep this separate from required behavior.
-- Follow-up. F2 was closed because a worker serialized writes. A new parallel consumer invalidates that assumption. Reopen F2 with an interleaving that demonstrates loss. A different reviewer preferring a lock is insufficient.
+- **已确认阻塞**：强制要求导出的 CSV 必须保留空单元格。新写入逻辑在拼接前过滤了 falsy 值，对 `["x", "", "z"]` 输出 `x,z`，导致第三列错位。应指出过滤代码行与导出契约。
+- **已推翻**：辅助函数直接索引第一行，但唯一调用方在传入前已对空的不可变快照提前返回。除非存在其他可达调用方，否则丢弃该怀疑。
+- **不确定**：新的本地日期转换依赖业务时区，两个受支持时区会算出不同的开票日期，且没有规则指定以哪个为准。应追问开票适用哪个时区，不能直接断言转换错误。
+- **非阻塞**：可选诊断面板里的调试标签会截断长名称，但完整值仍可查看，且负责人已明确接受本次发布截断。将其与强制行为分开报告。
+- **复审重开**：F2 此前因单个 worker 串行写入而关闭；新的并发消费者打破了该前提。用能演示丢失的交错顺序重开 F2；仅凭另一位评审者偏好加锁不足以重开。

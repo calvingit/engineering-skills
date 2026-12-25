@@ -2,7 +2,7 @@
   "name": "engineering-skills",
   "interface": {
     "displayName": "Engineering Skills 插件",
-    "shortDescription": "需求澄清、规格实施与代码审查"
+    "shortDescription": "目标规划、代码审查与项目验证"
   },
   "plugins": [
     {
